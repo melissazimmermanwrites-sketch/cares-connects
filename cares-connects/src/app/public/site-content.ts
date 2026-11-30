@@ -7,7 +7,9 @@ export const SITE_URL = 'https://caresconnects.org';
 
 /** ZTA (ztas.io) site ID for chat usage numbers. Null keeps tracking off. Site IDs aren't secret. */
 export const ZTAS_SITE_ID = null as string | null;
-/** Where chat usage is counted, so development and local testing don't skew the numbers. */
+/** Google Analytics 4 measurement ID. Null turns Google Analytics off. IDs aren't secret. */
+export const GA_MEASUREMENT_ID = 'G-6X94QC0PLG' as string | null;
+/** Where usage is counted, so development and local testing don't skew the numbers. */
 export const ANALYTICS_HOSTS = ['caresconnects.org', 'www.caresconnects.org'];
 
 export const LINKS = {
