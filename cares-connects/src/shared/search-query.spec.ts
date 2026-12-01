@@ -5,6 +5,12 @@ describe('parseSearch', () => {
     expect(parseSearch('diapers in roseville')).toMatchObject({ terms: ['diaper'], county: 'placer' });
   });
 
+  it('keeps the towns typed, but not county names', () => {
+    expect(parseSearch('food pantry loomis')).toMatchObject({ terms: ['food', 'pantry'], county: 'placer', towns: ['loomis'] });
+    expect(parseSearch('food bank elk grove').towns).toEqual(['elk grove']);
+    expect(parseSearch('rent help placer county').towns).toBeUndefined();
+  });
+
   it('knows multi-word places and county names', () => {
     expect(parseSearch('Food bank Elk Grove')).toMatchObject({ terms: ['food', 'bank'], county: 'sacramento' });
     expect(parseSearch('rent help placer county')).toMatchObject({ terms: ['rent'], county: 'placer' });

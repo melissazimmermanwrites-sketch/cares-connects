@@ -74,6 +74,9 @@ const FILLER = new Set(
 /** Places outside our counties whose names contain one of ours ("west sacramento" is in Yolo). */
 const NOT_OURS = ['west sacramento'];
 
+/** Place names that mean a whole county, not a town. */
+const COUNTY_WIDE = new Set(['placer county', 'placer', 'sacramento county', 'sac']);
+
 export interface ParsedSearch {
   /** Word stems that must each appear somewhere in the listing, with an ordinary word ending. */
   terms: string[];
@@ -81,6 +84,8 @@ export interface ParsedSearch {
   loose?: string[];
   /** County slug when the search names a place we serve. */
   county?: string;
+  /** Towns named in the search ("loomis"); listings there rank first. County names aren't towns. */
+  towns?: string[];
   /** Categories the wording points to ("i am hungry" → food), from the chat's phrase list. */
   needs?: string[];
   /** Crisis wording: crisis lines go first. */
@@ -148,6 +153,7 @@ export function stem(word: string): string {
 export function parseSearch(input: string, options: { places?: boolean } = {}): ParsedSearch {
   let text = ` ${normalizeSearch(input)} `;
   let county: string | undefined;
+  const towns: string[] = [];
 
   if (options.places !== false) {
     for (const outside of NOT_OURS) {
@@ -159,6 +165,7 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
     for (const { slug, name } of all) {
       if (text.includes(` ${name} `)) {
         county ??= slug;
+        if (!COUNTY_WIDE.has(name)) towns.push(name);
         text = text.replaceAll(` ${name} `, ' ');
       }
     }
@@ -167,6 +174,7 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
   const loose = looseOf(text);
   if (loose.length) result.loose = loose;
   if (county) result.county = county;
+  if (towns.length) result.towns = towns;
   if (options.places !== false) {
     const { needs, crisis, situation } = needsFor(input);
     if (needs.length) result.needs = needs;
