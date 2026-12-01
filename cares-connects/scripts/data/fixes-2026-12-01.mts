@@ -6,9 +6,7 @@
  *  1. CalFresh: drop the leftover spreadsheet wording "Listed in this Financial tab".
  *  2. Archive the "Immigration Legal Services Providers (summary row)" note.
  *  3. (A Community For Peace moved to fixes-2026-12-01b, approved and run separately.)
- *  4. Merge duplicate pairs: keep one, give it the other's categories and tags, archive the other.
- *     Consulate of Mexico, Whole Person Learning, Sacramento Food Bank diaper bank,
- *     City of Refuge, Salvation Army Sacramento Metro.
+ *  4. (Duplicate merges moved to fixes-2026-12-01c, approved and run separately.)
  *  5. Remove the Food category from listings that aren't food help (their other categories stay):
  *     Her Health First, NorCal Resist, Mission Oaks, Mutual Assistance Network.
  *
@@ -30,16 +28,6 @@ const today = new Date();
 const NAMES = {
   calfresh: "CalFresh (administered by Placer County HHSA and Sacramento County DHA)",
   summaryRow: "Immigration Legal Services Providers (summary row: see Undocumented Resources tab)",
-  consulate: "Consulate General of Mexico in Sacramento",
-  consulateLegal: "Consulate General of Mexico in Sacramento (Legal Assistance and Protection Department)",
-  wplHope: "Whole Person Learning (HOPE, Housing Opportunities Providing Experience)",
-  wplHopeInc: "Whole Person Learning, Inc. (HOPE Transitional Housing for Youth)",
-  sfbDiaper: "Sacramento Food Bank & Family Services (Diaper Bank)",
-  sfbSacDiaper: "Sacramento Food Bank & Family Services (Sacramento Diaper Bank)",
-  refuge: "City of Refuge Sacramento",
-  refugeHousing: "City of Refuge Sacramento (Refuge Housing)",
-  salvation: "The Salvation Army of Sacramento Metro",
-  salvationUtility: "The Salvation Army of Sacramento Metro (Utility and Rental Assistance)",
   herHealth: "Her Health First (Black Mothers United)",
   norcal: "NorCal Resist",
   missionOaks: "Mission Oaks Recreation and Park District (Adult and Senior Programs)",
@@ -52,15 +40,7 @@ const CALFRESH_OLD =
 const CALFRESH_NEW = 'Applying for CalFresh alongside cash aid often frees cash for rent and utilities.';
 
 const ARCHIVE_ONLY: Key[] = ['summaryRow'];
-/** [keep, archive, categories NOT to carry over]. City of Refuge and the Salvation Army copy were
- *  only in Food by mistake, so Food stays behind. */
-const MERGES: [Key, Key, string[]][] = [
-  ['consulateLegal', 'consulate', []],
-  ['wplHopeInc', 'wplHope', []],
-  ['sfbSacDiaper', 'sfbDiaper', []],
-  ['refugeHousing', 'refuge', ['food']],
-  ['salvationUtility', 'salvation', ['food']],
-];
+const MERGES: [Key, Key, string[]][] = []; // moved to fixes-2026-12-01c (approved and run separately)
 const REMOVE_FOOD_KEYS: Key[] = ['herHealth', 'norcal', 'missionOaks', 'mutualAssistance'];
 
 function fail(msg: string): never {
