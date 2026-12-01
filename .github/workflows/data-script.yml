@@ -1,0 +1,50 @@
+# Runs a one-off data fix from cares-connects/scripts/data/ against the LIVE database.
+# Start it from the Actions tab ("Run workflow"). Leave "apply" off for a dry run that changes
+# nothing and prints what would happen; run again with "apply" on to make the change.
+#
+# Needs repository secrets DATABASE_URL and DATABASE_AUTH_TOKEN.
+name: Run data fix
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'File in cares-connects/scripts/data/, e.g. merge-211.mts'
+        required: true
+        type: string
+      apply:
+        description: 'Make the change (off = dry run)'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: data-fix-production
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cares-connects
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+      SCRIPT: ${{ inputs.script }}
+      APPLY: ${{ inputs.apply }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: cares-connects/.nvmrc
+          cache: npm
+          cache-dependency-path: cares-connects/package-lock.json
+      - run: npm ci
+      - name: Run
+        run: |
+          if ! [[ "$SCRIPT" =~ ^[A-Za-z0-9._-]+\.mts$ ]] || [ ! -f "scripts/data/$SCRIPT" ]; then
+            echo "No such data script: $SCRIPT"; exit 1
+          fi
+          if [ "$APPLY" = "true" ]; then npx tsx "scripts/data/$SCRIPT" --apply; else npx tsx "scripts/data/$SCRIPT"; fi

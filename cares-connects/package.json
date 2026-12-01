@@ -21,7 +21,8 @@
     "blog:import": "tsx scripts/import-blog.mts",
     "make:images": "tsx scripts/make-share-images.mts",
     "geo:build": "tsx scripts/build-ca-geo.mts",
-    "discover": "tsx scripts/discover.mts"
+    "discover": "tsx scripts/discover.mts",
+    "data": "tsx"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
