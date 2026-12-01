@@ -7,11 +7,10 @@
       <p>This listing moved. <a [routerLink]="['/resource', moved.id]">Go to {{ moved.name }}</a>.</p>
     } @else {
       <section class="gone">
-        <h1 class="cc-heading">This listing is no longer available</h1>
-        @if (gone().gone; as g) {
-          <p>{{ g.name }} has closed or is no longer in our directory.</p>
+        @if (gone().gone) {
+          <h1 class="cc-heading">This listing is no longer in our directory</h1>
         } @else {
-          <p>We couldn't find that listing.</p>
+          <h1 class="cc-heading">We couldn't find that listing</h1>
         }
         @if (alternatives().length) {
           <h2>Find similar help</h2>
