@@ -46,7 +46,8 @@ import type {
 import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
-import { adminWhere, categoriesFor, countiesFor, inCategory, OUTER_CATEGORY_ID, searchFilter, servesCounty, tagsFor } from './queries';
+import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
+import { countTerms, parseSearch } from '../shared/search-query';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
@@ -308,10 +309,13 @@ api.get(
   '/resources',
   handle(async (req, res) => {
     const q = String(req.query['q'] ?? '');
-    const county = String(req.query['county'] ?? '');
+    // "diapers in roseville" searches for diapers in Placer County. A county picked in the
+    // dropdown wins over a place typed in the search.
+    const parsed = parseSearch(q);
+    const county = String(req.query['county'] ?? '') || parsed.county || '';
     const categorySlug = String(req.query['category'] ?? '');
 
-    const filters: (SQL | undefined)[] = [eq(resources.isActive, true), await searchFilter(q)];
+    const filters: (SQL | undefined)[] = [eq(resources.isActive, true)];
     if (county) {
       const [row] = await db.select({ id: counties.id }).from(counties).where(eq(counties.slug, county));
       if (!row) throw new HttpError(404, 'County not found');
@@ -323,16 +327,40 @@ api.get(
       filters.push(inCategory(cat.id));
     }
 
-    const rows = await db
-      .select()
-      .from(resources)
-      .where(and(...filters))
-      .orderBy(TWO_ONE_ONE_LAST, asc(resources.name))
-      .limit(300);
-    const ids = rows.map((r) => r.id);
-    const [cats, tagMap, areas] = await Promise.all([categoriesFor(ids), tagsFor(ids), countiesFor(ids)]);
+    const terms = parsed.terms;
+    const fetch = async (textFilter: SQL | undefined) => {
+      const rows = await db
+        .select()
+        .from(resources)
+        .where(and(...filters, textFilter))
+        .orderBy(TWO_ONE_ONE_LAST, asc(resources.name))
+        .limit(300);
+      const tagMap = await tagsFor(rows.map((r) => r.id));
+      // The index matches anywhere inside a word; count only terms that start a word, so
+      // "rent" finds "rental" but not "parent".
+      return rows.map((r) => {
+        const text = [r.name, r.services, r.mission, r.address, r.notes, ...(tagMap.get(r.id) ?? [])].filter(Boolean).join(' ');
+        return { r, tags: tagMap.get(r.id) ?? [], hits: countTerms(text, terms), nameHits: countTerms(r.name, terms) };
+      });
+    };
+
+    let found = await fetch(await termsFilter(terms));
+    found = found.filter((f) => f.hits === terms.length);
+    if (!found.length && terms.length > 1) {
+      // Nothing has every word ("help paying rent sacramento"): show the listings that match the
+      // most words instead of nothing.
+      const partial = (await fetch(await anyTermFilter(terms))).filter((f) => f.hits > 0);
+      const best = Math.max(0, ...partial.map((f) => f.hits));
+      found = partial.filter((f) => f.hits === best);
+    }
+    // Listings whose name matches the search come first ("Roseville Home Start"); 211 stays last.
+    const is211 = (name: string) => /^211/.test(name);
+    found.sort((a, b) => Number(is211(a.r.name)) - Number(is211(b.r.name)) || b.nameHits - a.nameHits || a.r.name.localeCompare(b.r.name));
+
+    const ids = found.map((f) => f.r.id);
+    const [cats, areas] = await Promise.all([categoriesFor(ids), countiesFor(ids)]);
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(rows.map((r) => toPublic(r, cats.get(r.id) ?? [], tagMap.get(r.id) ?? [], areas.get(r.id) ?? [])));
+    res.json(found.map((f) => toPublic(f.r, cats.get(f.r.id) ?? [], f.tags, areas.get(f.r.id) ?? [])));
   }),
 );
 
