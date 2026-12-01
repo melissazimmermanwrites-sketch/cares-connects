@@ -169,3 +169,22 @@ export async function adminWhere(q: Record<string, unknown>): Promise<SQL | unde
 
   return and(...filters);
 }
+
+/**
+ * The active listing an archived duplicate was merged into, following up to five merges in a row
+ * (A merged into B, later B into C). Undefined when the listing is active or wasn't merged.
+ */
+export async function mergedTarget(id: number): Promise<{ id: number; name: string } | undefined> {
+  let current = id;
+  for (let hop = 0; hop < 5; hop++) {
+    const [row] = await db
+      .select({ id: resources.id, name: resources.name, isActive: resources.isActive, mergedInto: resources.mergedInto })
+      .from(resources)
+      .where(eq(resources.id, current));
+    if (!row) return undefined;
+    if (row.isActive) return current === id ? undefined : { id: row.id, name: row.name };
+    if (!row.mergedInto) return undefined;
+    current = row.mergedInto;
+  }
+  return undefined;
+}

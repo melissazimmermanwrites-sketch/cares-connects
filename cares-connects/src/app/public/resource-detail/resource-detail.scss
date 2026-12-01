@@ -105,3 +105,17 @@
     grid-row: 1;
   }
 }
+
+.gone {
+  max-width: 40rem;
+  .alternatives {
+    padding-left: 1.25rem;
+    li { margin: 0.35rem 0; }
+  }
+  .gone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+}
