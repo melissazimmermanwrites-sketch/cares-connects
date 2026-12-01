@@ -136,6 +136,15 @@ export function inCategory(categoryId: number): SQL {
                      where rc.resource_id = ${OUTER_RESOURCE_ID} and rc.category_id = ${categoryId})`;
 }
 
+/** Listings in any of these categories (by slug). */
+export function inAnyCategory(slugs: string[]): SQL {
+  return sql`exists (select 1 from ${resourceCategories} rc join ${categories} c on c.id = rc.category_id
+                     where rc.resource_id = ${OUTER_RESOURCE_ID} and c.slug in (${sql.join(
+                       slugs.map((s) => sql`${s}`),
+                       sql`, `,
+                     )}))`;
+}
+
 /** Listings that serve a county: linked to it directly, or statewide. */
 export function servesCounty(countyId: number): SQL {
   return sql`(${resources.statewide} = 1 or exists (select 1 from ${resourceCounties} rcy

@@ -46,8 +46,8 @@ import type {
 import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
-import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
-import { countTerms, parseSearch } from '../shared/search-query';
+import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
+import { countTerms, parseSearch, signalScore } from '../shared/search-query';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
@@ -305,6 +305,9 @@ api.get(
   }),
 );
 
+/** Below this many word matches, a search also shows the categories its wording points to. */
+const FEW_WORD_MATCHES = 5;
+
 api.get(
   '/resources',
   handle(async (req, res) => {
@@ -328,6 +331,7 @@ api.get(
     }
 
     const terms = parsed.terms;
+    const needs = parsed.needs ?? [];
     const fetch = async (textFilter: SQL | undefined) => {
       const rows = await db
         .select()
@@ -335,27 +339,50 @@ api.get(
         .where(and(...filters, textFilter))
         .orderBy(TWO_ONE_ONE_LAST, asc(resources.name))
         .limit(300);
-      const tagMap = await tagsFor(rows.map((r) => r.id));
+      const [tagMap, catMap] = await Promise.all([tagsFor(rows.map((r) => r.id)), categoriesFor(rows.map((r) => r.id))]);
       // The index matches anywhere inside a word; count only terms that start a word, so
       // "rent" finds "rental" but not "parent".
       return rows.map((r) => {
         const text = [r.name, r.services, r.mission, r.address, r.notes, ...(tagMap.get(r.id) ?? [])].filter(Boolean).join(' ');
-        return { r, tags: tagMap.get(r.id) ?? [], hits: countTerms(text, terms), nameHits: countTerms(r.name, terms) };
+        const slugs = (catMap.get(r.id) ?? []).map((c) => c.slug);
+        return {
+          r,
+          tags: tagMap.get(r.id) ?? [],
+          hits: countTerms(text, terms),
+          nameHits: countTerms(r.name, terms),
+          crisisLine: slugs.includes('crisis-help-lines'),
+          inNeed: slugs.some((slug) => needs.includes(slug)),
+          signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
+        };
       });
     };
 
-    let found = await fetch(await termsFilter(terms));
-    found = found.filter((f) => f.hits === terms.length);
+    // 1. Listings with every word ("diapers" finds every listing that mentions diapers).
+    let found = terms.length || !needs.length ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length) : [];
+    // 2. When the words alone find little, add listings in the categories the wording points to
+    //    ("i am hungry" → Food, "my husband hits me" → Domestic Violence and crisis lines).
+    //    A plain word that already finds plenty ("diapers") isn't padded with a whole category.
+    if (needs.length && (found.length < FEW_WORD_MATCHES || parsed.crisis)) {
+      const seen = new Set(found.map((f) => f.r.id));
+      found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id))];
+    }
+    // 3. Still nothing: show the listings that match the most words instead of nothing.
     if (!found.length && terms.length > 1) {
-      // Nothing has every word ("help paying rent sacramento"): show the listings that match the
-      // most words instead of nothing.
       const partial = (await fetch(await anyTermFilter(terms))).filter((f) => f.hits > 0);
       const best = Math.max(0, ...partial.map((f) => f.hits));
       found = partial.filter((f) => f.hits === best);
     }
-    // Listings whose name matches the search come first ("Roseville Home Start"); 211 stays last.
+    // Order by relevance: the listing's name matching the search counts most ("Roseville Home
+    // Start"), then words matched, then signs it's the core service for the need ("nowhere to
+    // sleep" → emergency shelters), then being in that category. Crisis wording lifts crisis
+    // lines. 211 stays last.
     const is211 = (name: string) => /^211/.test(name);
-    found.sort((a, b) => Number(is211(a.r.name)) - Number(is211(b.r.name)) || b.nameHits - a.nameHits || a.r.name.localeCompare(b.r.name));
+    const score = (f: (typeof found)[number]) =>
+      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0);
+    found.sort(
+      (a, b) =>
+        Number(is211(a.r.name)) - Number(is211(b.r.name)) || score(b) - score(a) || a.r.name.localeCompare(b.r.name),
+    );
 
     const ids = found.map((f) => f.r.id);
     const [cats, areas] = await Promise.all([categoriesFor(ids), countiesFor(ids)]);

@@ -41,3 +41,10 @@ jobs:
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Runs real searches against the live site (read-only) and fails the run if any come back
+      # wrong. The site is already deployed at this point: a failure here means "look at search",
+      # not "the deploy failed". Cases live in scripts/search-check.mts.
+      - name: Search check
+        run: |
+          sleep 15
+          npx tsx scripts/search-check.mts https://caresconnects.org

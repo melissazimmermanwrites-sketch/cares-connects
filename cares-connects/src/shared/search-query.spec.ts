@@ -1,13 +1,13 @@
-import { matchesAllTerms, parseSearch, stem } from './search-query';
+import { matchesAllTerms, needsFor, parseSearch, stem } from './search-query';
 
 describe('parseSearch', () => {
   it('turns a typed place into a county and drops filler words', () => {
-    expect(parseSearch('diapers in roseville')).toEqual({ terms: ['diaper'], county: 'placer' });
+    expect(parseSearch('diapers in roseville')).toMatchObject({ terms: ['diaper'], county: 'placer' });
   });
 
   it('knows multi-word places and county names', () => {
-    expect(parseSearch('Food bank Elk Grove')).toEqual({ terms: ['food', 'bank'], county: 'sacramento' });
-    expect(parseSearch('rent help placer county')).toEqual({ terms: ['rent'], county: 'placer' });
+    expect(parseSearch('Food bank Elk Grove')).toMatchObject({ terms: ['food', 'bank'], county: 'sacramento' });
+    expect(parseSearch('rent help placer county')).toMatchObject({ terms: ['rent'], county: 'placer' });
   });
 
   it('leaves West Sacramento alone, since it is in Yolo County', () => {
@@ -30,6 +30,10 @@ describe('stem', () => {
     expect(stem('boxes')).toBe('box');
     expect(stem('glasses')).toBe('glass');
     expect(stem('bus')).toBe('bus');
+    expect(stem('evicted')).toBe('evict');
+    expect(stem('sleeping')).toBe('sleep');
+    expect(stem('spring')).toBe('spring');
+    expect(stem('need')).toBe('need');
   });
 });
 
@@ -43,5 +47,29 @@ describe('matchesAllTerms', () => {
 
   it('ignores apostrophes and punctuation', () => {
     expect(matchesAllTerms("Women's shelter", ['women'])).toBe(true);
+  });
+});
+
+describe('needsFor', () => {
+  it('uses the chat phrase list for everyday wording', () => {
+    expect(needsFor('i am hungry').needs).toContain('food');
+    expect(needsFor('I am getting evicted').needs).toContain('shelter-and-housing');
+  });
+
+  it('sends violence wording to domestic violence help and crisis lines', () => {
+    expect(needsFor('my husband hits me')).toEqual({
+      needs: ['domestic-violence-ipv', 'crisis-help-lines'],
+      crisis: 'violence',
+    });
+  });
+
+  it('sends self-harm wording to suicide prevention and crisis lines', () => {
+    const r = needsFor('i want to die');
+    expect(r.crisis).toBe('self-harm');
+    expect(r.needs).toEqual(expect.arrayContaining(['suicide-prevention', 'crisis-help-lines']));
+  });
+
+  it('finds nothing in a plain search for a thing', () => {
+    expect(needsFor('xyzzy').needs).toEqual([]);
   });
 });
