@@ -1,0 +1,112 @@
+/**
+ * Search check: runs real searches against a running CARES site and checks the results.
+ *
+ *   npm run data -- scripts/search-check.mts http://localhost:4311
+ *   npm run data -- scripts/search-check.mts https://caresconnects.org
+ *
+ * Read-only (GET requests only). Exits 1 if any case fails. Add a case whenever a search
+ * comes back wrong, so it can't quietly break again.
+ */
+
+interface Result {
+  name: string;
+  categories: { slug: string }[];
+}
+
+interface Case {
+  q: string;
+  /** Pass a county the way the dropdown does. */
+  county?: string;
+  /** At least this many results. */
+  min?: number;
+  /** At most this many results. */
+  max?: number;
+  /** One of these names (substring, case-insensitive) must appear in the first `within` results. */
+  includeAny?: string[];
+  within?: number;
+  /** The first result's name must contain this. */
+  first?: string;
+  /** The first result must be in this category. */
+  firstCategory?: string;
+  /** None of these names may appear anywhere. */
+  exclude?: string[];
+  /** Why this case exists. */
+  note: string;
+}
+
+export const CASES: Case[] = [
+  { q: 'diapers in roseville', min: 3, includeAny: ['St. Vincent de Paul'], note: 'Place in the search narrows to Placer' },
+  { q: 'diapers', min: 5, includeAny: ['Sacramento Food Bank'], note: 'Plural matches singular' },
+  { q: 'food pantry roseville', min: 3, includeAny: ['St. Vincent de Paul', 'Salvation Army'], note: 'Words, not one phrase' },
+  { q: 'food pantry lincoln', min: 2, includeAny: ['St. James', 'Salt Mine'], note: 'Lincoln is in Placer' },
+  { q: 'help paying rent sacramento', min: 3, includeAny: ['St. Vincent de Paul', 'Salvation Army'], within: 10, note: 'Filler words ignored' },
+  { q: 'rent', min: 10, exclude: ['Parenting'], note: '"rent" must not match "parent"' },
+  { q: 'my husband hits me', min: 3, firstCategory: 'crisis-help-lines', includeAny: ['WEAVE', 'Stand Up Placer'], within: 15, note: 'Violence wording reaches DV help, crisis lines first' },
+  { q: 'i want to die', min: 2, firstCategory: 'crisis-help-lines', includeAny: ['988'], within: 5, note: 'Self-harm wording puts crisis lines first' },
+  { q: 'i am hungry', min: 3, includeAny: ['Loaves & Fishes', 'Meals on Wheels'], within: 20, note: 'Everyday wording finds Food' },
+  { q: 'i have nowhere to sleep', min: 3, includeAny: ['Gathering Inn', 'Sacramento Steps Forward', 'Salvation Army'], within: 30, note: 'Everyday wording finds shelter' },
+  { q: 'i am getting evicted', min: 3, includeAny: ['Legal Services of Northern California', 'St. Vincent de Paul'], within: 30, note: 'Eviction wording finds housing help' },
+  { q: 'detox sacramento', min: 1, includeAny: ['WellSpace'], note: 'Detox in Sacramento' },
+  { q: 'eviction help', min: 1, includeAny: ['Legal Services of Northern California'], note: 'Eviction defense' },
+  { q: 'Roseville Home Start', first: 'Roseville Home Start', note: 'Exact name first' },
+  { q: 'Loaves & Fishes', first: 'Loaves', note: 'Exact name with an ampersand' },
+  { q: 'Sacramento Food Bank', first: 'Sacramento Food Bank', note: 'Name beats incidental mentions' },
+  { q: 'free tax help', min: 2, includeAny: ['United Way', 'AARP', 'MyFreeTaxes'], note: 'Tax prep' },
+  { q: 'electric bill sacramento', min: 1, includeAny: ['SMUD', 'Sacramento Municipal Utility', 'Community Resource Project'], within: 15, note: 'Utility help' },
+  { q: 'lawyer', min: 3, includeAny: ['Legal Services of Northern California'], within: 30, note: 'Everyday word for legal help' },
+  { q: 'narcan', min: 1, includeAny: ['Harm Reduction', 'SANE'], note: 'Overdose prevention' },
+  { q: 'veterans roseville', min: 2, note: 'Veterans in Placer' },
+  { q: 'food', county: 'placer', min: 5, note: 'Dropdown county' },
+  { q: 'food in roseville', county: 'sacramento', min: 1, note: 'Dropdown county wins over typed place' },
+  { q: 'help', min: 50, note: 'Filler-only search shows everything' },
+  { q: 'xyzzy', max: 0, note: 'Nonsense finds nothing' },
+];
+
+function hasName(results: Result[], names: string[], within: number): boolean {
+  const top = results.slice(0, within).map((r) => r.name.toLowerCase());
+  return names.some((n) => top.some((name) => name.includes(n.toLowerCase())));
+}
+
+export function check(c: Case, results: Result[]): string[] {
+  const problems: string[] = [];
+  if (c.min !== undefined && results.length < c.min) problems.push(`${results.length} results, expected at least ${c.min}`);
+  if (c.max !== undefined && results.length > c.max) problems.push(`${results.length} results, expected at most ${c.max}`);
+  if (c.includeAny && !hasName(results, c.includeAny, c.within ?? results.length)) {
+    problems.push(`none of ${c.includeAny.join(' / ')} in the first ${c.within ?? results.length}`);
+  }
+  if (c.first && !results[0]?.name.toLowerCase().includes(c.first.toLowerCase())) {
+    problems.push(`first result is "${results[0]?.name ?? 'nothing'}", expected "${c.first}"`);
+  }
+  if (c.firstCategory && !results[0]?.categories.some((k) => k.slug === c.firstCategory)) {
+    problems.push(`first result "${results[0]?.name ?? 'nothing'}" isn't in ${c.firstCategory}`);
+  }
+  for (const n of c.exclude ?? []) {
+    const hit = results.find((r) => r.name.toLowerCase().includes(n.toLowerCase()));
+    if (hit) problems.push(`"${hit.name}" shouldn't match`);
+  }
+  return problems;
+}
+
+async function main(): Promise<void> {
+  const base = (process.argv[2] ?? 'http://localhost:4311').replace(/\/$/, '');
+  let failed = 0;
+  for (const c of CASES) {
+    const params = new URLSearchParams({ q: c.q });
+    if (c.county) params.set('county', c.county);
+    const res = await fetch(`${base}/api/resources?${params}`);
+    const results = (await res.json()) as Result[];
+    const problems = res.ok ? check(c, results) : [`HTTP ${res.status}`];
+    const label = `${c.q}${c.county ? ` [${c.county}]` : ''}`;
+    if (problems.length) {
+      failed++;
+      console.log(`FAIL  ${label}  (${c.note})`);
+      for (const p of problems) console.log(`      ${p}`);
+    } else {
+      console.log(`ok    ${label}  ${results.length} results`);
+    }
+  }
+  console.log(`\n${CASES.length - failed} of ${CASES.length} passed`);
+  if (failed) process.exit(1);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();

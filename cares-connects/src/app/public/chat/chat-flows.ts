@@ -1,3 +1,5 @@
+import { crisisKind } from '../../../shared/crisis';
+
 /**
  * The fixed parts of the chat: crisis rules, yes/no parsing, and the one follow-up
  * question per need. None of this depends on the brain model, so it behaves the same
@@ -88,19 +90,10 @@ export const GENERIC_FOLLOW_UP: FollowUp = {
 
 /**
  * Hard rules that run on every message BEFORE anything else. A match shows crisis lines
- * immediately. Kept broad on purpose: a false alarm shows a phone number; a miss is worse.
+ * immediately. The wording lists live in shared/crisis.ts, which the site search uses too.
  */
-const CRISIS_PATTERNS = [
-  /\bkill(ing)? (my ?self|myself)\b/, /\bsuicid/, /\bend (my|it) (life|all)\b/, /\bending it all\b/,
-  /\bwant(ed)? to die\b/, /\b(dont|do not) want to (live|be alive)\b/, /\bhurt(ing)? (my ?self|myself)\b/,
-  /\bself[- ]?harm/, /\bcut(ting)? myself\b/, /\boverdos/, /\bnot safe\b/, /\bin danger\b/,
-  /\b(going to|gonna|will) (kill|hurt) me\b/, /\b(hits|hit|beats|beat|chok\w*) me\b/, /\brap(e|ed)\b/,
-  /\babus(e|es|ing|ed) me\b/, /\bthreaten\w* (to )?(kill|hurt)\b/,
-];
-
 export function isCrisis(text: string): boolean {
-  const t = text.toLowerCase().replace(/[’']/g, '');
-  return CRISIS_PATTERNS.some((p) => p.test(t));
+  return crisisKind(text) !== null;
 }
 
 export function parseYesNo(text: string): 'yes' | 'no' | null {

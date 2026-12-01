@@ -1,3 +1,6 @@
+import CHAT_PHRASES from '../../public/brain/phrases.json';
+import { crisisKind, type CrisisKind } from './crisis';
+
 /**
  * Turns what someone types ("diapers in roseville") into what the search needs: the words to
  * match ("diaper") and, when they name a place we serve, the county ("placer").
@@ -64,7 +67,7 @@ const FILLER = new Set(
     'a an and the of to for in on at by with near me my i im we us our need needs needed want looking ' +
     'find where can get getting is are any some there here around nearby close local free help helping ' +
     'assistance assist services service program programs support resources resource county ca california ' +
-    'please how what who do does or pay paying afford cover covering'
+    'please how what who do does or pay paying afford cover covering am was be been have has had it its this that'
   ).split(' '),
 );
 
@@ -76,6 +79,29 @@ export interface ParsedSearch {
   terms: string[];
   /** County slug when the search names a place we serve. */
   county?: string;
+  /** Categories the wording points to ("i am hungry" → food), from the chat's phrase list. */
+  needs?: string[];
+  /** Crisis wording: crisis lines go first. */
+  crisis?: CrisisKind;
+}
+
+/** The chat's everyday phrases, normalized the same way as searches, longest first. */
+const PHRASES: [string, string][] = Object.entries(CHAT_PHRASES as Record<string, string>)
+  .map(([phrase, need]): [string, string] => [normalizeSearch(phrase), need])
+  .filter(([phrase]) => phrase.length > 0)
+  .sort((a, b) => b[0].length - a[0].length);
+
+/** Categories implied by the wording, including crisis wording the phrase list doesn't cover. */
+export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind } {
+  const padded = ` ${normalizeSearch(text)} `;
+  const needs = new Set<string>();
+  for (const [phrase, need] of PHRASES) {
+    if (padded.includes(` ${phrase} `)) needs.add(need);
+  }
+  const crisis = crisisKind(text) ?? undefined;
+  if (crisis === 'self-harm') needs.add('suicide-prevention').add('crisis-help-lines');
+  if (crisis === 'violence') needs.add('domestic-violence-ipv').add('crisis-help-lines');
+  return crisis ? { needs: [...needs], crisis } : { needs: [...needs] };
 }
 
 export function normalizeSearch(text: string): string {
@@ -86,8 +112,11 @@ export function normalizeSearch(text: string): string {
     .trim();
 }
 
-/** "diapers" → "diaper", "pantries" → "pantr", "boxes" → "box": a prefix that matches both forms. */
+/** "diapers" → "diaper", "pantries" → "pantr", "evicted" → "evict": a prefix that matches the forms of a word. */
 export function stem(word: string): string {
+  // "evicted" → "evict" (finds "eviction"), "sleeping" → "sleep", "housing" → "hous".
+  if (word.length > 5 && word.endsWith('ed') && !word.endsWith('eed')) return word.slice(0, -2);
+  if (word.length > 6 && word.endsWith('ing')) return word.slice(0, -3);
   if (word.length > 5 && word.endsWith('ies')) return word.slice(0, -3);
   if (word.length > 4 && /(ss|x|ch|sh)es$/.test(word)) return word.slice(0, -2);
   if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss') && !word.endsWith('us')) return word.slice(0, -1);
@@ -100,7 +129,7 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
 
   if (options.places !== false) {
     for (const outside of NOT_OURS) {
-      if (text.includes(` ${outside} `)) return { terms: wordsOf(text) };
+      if (text.includes(` ${outside} `)) return { terms: wordsOf(text), ...needsFor(input) };
     }
     const all = Object.entries(PLACES)
       .flatMap(([slug, names]) => names.map((name) => ({ slug, name })))
@@ -112,7 +141,14 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
       }
     }
   }
-  return county ? { terms: wordsOf(text), county } : { terms: wordsOf(text) };
+  const result: ParsedSearch = { terms: wordsOf(text) };
+  if (county) result.county = county;
+  if (options.places !== false) {
+    const { needs, crisis } = needsFor(input);
+    if (needs.length) result.needs = needs;
+    if (crisis) result.crisis = crisis;
+  }
+  return result;
 }
 
 function wordsOf(text: string): string[] {
@@ -131,4 +167,29 @@ export function matchesAllTerms(text: string, terms: string[]): boolean {
 export function countTerms(text: string, terms: string[]): number {
   const haystack = ` ${normalizeSearch(text)}`;
   return terms.filter((t) => haystack.includes(` ${t}`)).length;
+}
+
+/**
+ * Words that mark a listing as the core service for a need, used to order results when a
+ * search is matched by its wording rather than by exact words ("nowhere to sleep" should show
+ * emergency shelters before home-repair programs).
+ */
+export const NEED_SIGNALS: Record<string, string[]> = {
+  'shelter-and-housing': ['emergency shelter', 'shelter', 'beds', 'safe house', 'interim housing'],
+  food: ['food pantry', 'pantry', 'meal', 'meals', 'food bank', 'groceries'],
+  'domestic-violence-ipv': ['domestic violence', 'safehouse', 'safe house', 'abuse', 'survivors'],
+  'suicide-prevention': ['suicide', '988', 'crisis'],
+  'substance-abuse-and-recovery': ['detox', 'treatment', 'recovery'],
+  legal: ['free legal', 'legal aid', 'legal help'],
+  'financial-aid': ['rent', 'utility', 'bill', 'bills'],
+  'mental-health': ['counseling', 'therapy', 'mental health'],
+};
+
+/** How many of the needs' signal phrases appear in the text (each phrase counted once, capped at 3). */
+export function signalScore(text: string, needs: string[]): number {
+  const padded = ` ${normalizeSearch(text)} `;
+  const phrases = new Set(needs.flatMap((n) => NEED_SIGNALS[n] ?? []));
+  let n = 0;
+  for (const p of phrases) if (padded.includes(` ${normalizeSearch(p)} `)) n++;
+  return Math.min(n, 3);
 }
