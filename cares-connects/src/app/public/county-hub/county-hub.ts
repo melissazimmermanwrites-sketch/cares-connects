@@ -2,19 +2,18 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
 import { countyHub, hubFromSegment } from '../../../shared/county-hubs';
-import { resourceLink } from '../../../shared/slug';
 import { CATEGORY_ICONS } from '../find-help/find-help';
 import { SITE_URL } from '../site-content';
 
 /** Icon circle colours, in the order the home page uses them, repeated down the grid. */
 const TILE_COLORS = ['navy', 'blue', 'orange', 'green', 'yellow', 'sky'];
 
-/** A county's landing page, e.g. /ca-placer-county: crisis lines, 211, and every category with its count. */
+/** A county's landing page, e.g. /ca-placer-county: a search box, crisis lines, and every category with its count. */
 @Component({
   selector: 'app-county-hub',
   imports: [RouterLink, MatIconModule, MatProgressBarModule],
@@ -24,6 +23,7 @@ const TILE_COLORS = ['navy', 'blue', 'orange', 'green', 'yellow', 'sky'];
 export class CountyHub {
   private readonly api = inject(Api);
   private readonly seo = inject(Seo);
+  private readonly router = inject(Router);
 
   /** The page address, e.g. "ca-placer-county" (set by the route matcher). */
   readonly hubSegment = input.required<string>();
@@ -40,16 +40,6 @@ export class CountyHub {
   });
   readonly data = computed(() => (this.summary.hasValue() ? this.summary.value() : null));
 
-  /** This county's 211 listing, shown as the first call to make. */
-  readonly twoOneOne = rxResource({
-    params: () => this.hub()?.slug,
-    stream: ({ params }) => (params ? this.api.resources({ q: '211', county: params }) : of([])),
-  });
-  readonly twoOneOneListing = computed(() => {
-    const list = this.twoOneOne.hasValue() ? (this.twoOneOne.value() ?? []) : [];
-    return list.find((r) => r.name.startsWith('211')) ?? null;
-  });
-
   readonly tiles = computed(() =>
     (this.data()?.categories ?? []).map((c, i) => ({
       ...c,
@@ -61,7 +51,12 @@ export class CountyHub {
   /** "Roseville, Rocklin, Lincoln, Auburn, Loomis, Colfax" (the template adds ", and the rest of ..."). */
   readonly cityList = computed(() => (this.hub()?.cities ?? []).join(', '));
 
-  readonly resourceLink = resourceLink;
+  /** Search from the hero box. Without JavaScript the form submits to /find on its own. */
+  search(event: Event, county: string, text: string) {
+    event.preventDefault();
+    const q = text.trim();
+    void this.router.navigate(['/find'], { queryParams: { county, q: q || null } });
+  }
 
   constructor() {
     effect(() => {

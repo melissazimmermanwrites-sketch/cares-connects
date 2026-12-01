@@ -18,9 +18,6 @@
             Verified local programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
           }
         </p>
-        <a routerLink="/find" [queryParams]="{ county: h.slug }" class="cc-btn orange">
-          Search {{ h.name }} County <mat-icon inline>arrow_forward</mat-icon>
-        </a>
         <ul class="checks">
           <li><mat-icon inline aria-hidden="true">check_circle</mat-icon>Free to use</li>
           <li><mat-icon inline aria-hidden="true">check_circle</mat-icon>No account needed</li>
@@ -29,16 +26,15 @@
 
       <aside class="first-call" aria-labelledby="first-call-title">
         <span class="eyebrow">Not sure where to start?</span>
-        <h2 id="first-call-title" class="cc-heading">Dial 211</h2>
-        <p>
-          Free, confidential help finding services in {{ h.name }} County, 24 hours a day, in many languages.
-        </p>
-        <div class="actions">
-          <a href="tel:211" class="cc-btn yellow small"><mat-icon inline>call</mat-icon> Call 211</a>
-          @if (twoOneOneListing(); as r) {
-            <a [routerLink]="resourceLink(r)" class="more">About {{ r.name }}</a>
-          }
-        </div>
+        <h2 id="first-call-title" class="cc-heading">Search {{ h.name }} County</h2>
+        <p>Tell us what you need and we'll show verified programs that serve {{ h.name }} County.</p>
+        <form class="hub-search" action="/find" method="get" role="search" (submit)="search($event, h.slug, q.value)">
+          <input type="hidden" name="county" [value]="h.slug" />
+          <label class="visually-hidden" for="hub-q">What do you need help with?</label>
+          <input #q id="hub-q" name="q" type="search" placeholder="e.g. food, rent help, a ride" />
+          <button type="submit" class="cc-btn orange small">Search <mat-icon inline>arrow_forward</mat-icon></button>
+        </form>
+        <a routerLink="/find" [queryParams]="{ county: h.slug }" class="more">Or browse every {{ h.name }} County program</a>
       </aside>
     </div>
   </section>
