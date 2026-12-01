@@ -12,18 +12,10 @@
         } @else {
           <h1 class="cc-heading">We couldn't find that listing</h1>
         }
-        @if (alternatives().length) {
-          <h2>Find similar help</h2>
-          <ul class="alternatives">
-            @for (a of alternatives(); track a.path) {
-              <li><a [routerLink]="a.path" [queryParams]="a.query">{{ a.label }}</a></li>
-            }
-          </ul>
-        }
         <div class="gone-actions">
           <a mat-flat-button routerLink="/find"><mat-icon>search</mat-icon>Search for what you need</a>
           @for (h of hubs(); track h.slug) {
-            <a mat-stroked-button [routerLink]="h.path">Everything in {{ h.name }} County</a>
+            <a mat-stroked-button [routerLink]="h.path">Back to {{ h.name }} County listings</a>
           }
         </div>
       </section>
