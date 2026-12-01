@@ -2,35 +2,13 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { ANALYTICS_HOSTS, ZTAS_SITE_ID } from '../site-content';
 import { parseBrain } from './chat-flows';
+import { REPORTABLE_NEEDS } from '../../../shared/reportable-needs';
 
 export interface ChatEventProps {
   category?: string;
   label?: string;
   value?: number;
 }
-
-/**
- * Needs that are safe to name in analytics. Anything else is reported as "other_need", because
- * analytics also records a daily visitor hash and region, and a need like domestic violence or
- * immigration help shouldn't be tied to those, even loosely.
- */
-const REPORTABLE_NEEDS = new Set([
-  'food',
-  'clothing',
-  'household-goods',
-  'shelter-and-housing',
-  'transportation',
-  'job-assistance',
-  'financial-aid',
-  'education',
-  'mentorship',
-  'youth-activities',
-  'parenting-resources',
-  'community-services',
-  'small-business',
-  'pet-health-and-rescue',
-  'donation-and-volunteer',
-]);
 
 export function reportableNeed(slug: string): string {
   return REPORTABLE_NEEDS.has(slug) ? slug : 'other_need';
