@@ -31,9 +31,10 @@
           </g>
         }
       </svg>
-      <div class="county-chips" aria-hidden="true">
-        <span>Placer County</span>
-        <span>Sacramento County</span>
+      <div class="county-chips">
+        @for (c of counties; track c.slug) {
+          <a [routerLink]="c.path">{{ c.name }} County</a>
+        }
       </div>
 
       @if (example(); as r) {
@@ -98,6 +99,26 @@
   </div>
 </section>
 
+<!-- Counties -->
+<section class="section counties" aria-labelledby="counties-title">
+  <div class="wrap">
+    <span class="cc-rainbow"></span>
+    <h2 id="counties-title" class="cc-heading big">Now piloting in Placer and Sacramento Counties.</h2>
+    <p class="sub">Our verified resource database is currently available for Placer and Sacramento counties. Choose your county to find local available resources across 30+ categories of needs.</p>
+    <div class="cta-grid">
+      @for (c of counties; track c.slug; let i = $index) {
+        <div class="cta" [class.sky]="i === 0" [class.navy]="i !== 0">
+          <h3 class="cc-heading">{{ c.name }} County</h3>
+          <p>{{ c.cities.join(', ') }}, and the rest of {{ c.name }} County</p>
+          <a [routerLink]="c.path" class="cc-btn small" [class.orange]="i === 0" [class.yellow]="i !== 0">
+            Find help in {{ c.name }} County <mat-icon inline>arrow_forward</mat-icon>
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
 <!-- How it works -->
 <section class="section gray">
   <div class="wrap">
@@ -141,7 +162,7 @@
   <div class="wrap about-grid">
     <div class="photo-frame">
       @if (images.about) {
-        <img [src]="images.about" alt="A CARES Connects staff member helping a resident find local resources on a laptop" loading="lazy" />
+        <img [src]="images.about" width="1000" height="1000" alt="A resource navigator shows a woman local services on a laptop at an outdoor table near the Tower Bridge in Sacramento" loading="lazy" />
       } @else {
         <div class="photo-placeholder"><mat-icon aria-hidden="true">diversity_1</mat-icon></div>
       }
@@ -165,7 +186,7 @@
 <section class="campaign">
   <div class="wrap campaign-grid">
     <div class="campaign-copy">
-      <span class="eyebrow">Our campaign: Someone who cares</span>
+      <span class="eyebrow">Our campaign: This Human Cares</span>
       <h2 class="cc-heading">Be a community that cares.</h2>
       <p>Your gift helps us check listings, add new programs, and keep CARES Connects free for every resident who needs it.</p>
       <div class="campaign-actions">
@@ -175,7 +196,7 @@
     </div>
     <div class="photo-frame dark">
       @if (images.campaign) {
-        <img [src]="images.campaign" alt="A volunteer wearing a 'this human cares' CARES Connects t-shirt" loading="lazy" />
+        <img [src]="images.campaign" width="698" height="398" alt="The back of a white t-shirt printed with 'this human cares' and 'Find help at caresconnects.org'" loading="lazy" />
       } @else {
         <div class="photo-placeholder dark"><span>this human<br />cares <mat-icon inline aria-hidden="true">favorite</mat-icon></span></div>
       }

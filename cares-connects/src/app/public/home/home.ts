@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { HOME_JSONLD, Seo } from '../../core/seo';
 import { serviceAreaLabel } from '../../../shared/api-types';
+import { COUNTY_HUBS } from '../../../shared/county-hubs';
 import { resourceLink } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
 import { FEATURED_CATEGORIES, FEATURES, IMAGES, LINKS, STEPS } from '../site-content';
@@ -23,6 +24,8 @@ export class Home {
   readonly images = IMAGES;
   readonly features = FEATURES;
   readonly steps = STEPS;
+  /** The county hub pages, linked from the map chips and the counties section. */
+  readonly counties = COUNTY_HUBS;
 
   /** Pins on the hero map illustration. */
   readonly pins = [
