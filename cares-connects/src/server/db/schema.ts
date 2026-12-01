@@ -83,6 +83,9 @@ export const resources = sqliteTable(
   ],
 );
 
+// Search also uses `resources_fts`, an FTS5 virtual table that Drizzle can't describe. It's created
+// and kept in sync by triggers in drizzle/0009_search_index.sql; see searchFilter() in queries.ts.
+
 export const resourceCategories = sqliteTable(
   'resource_categories',
   {

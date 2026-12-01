@@ -282,7 +282,7 @@ api.get(
     const county = String(req.query['county'] ?? '');
     const categorySlug = String(req.query['category'] ?? '');
 
-    const filters: (SQL | undefined)[] = [eq(resources.isActive, true), searchFilter(q)];
+    const filters: (SQL | undefined)[] = [eq(resources.isActive, true), await searchFilter(q)];
     if (county) {
       const [row] = await db.select({ id: counties.id }).from(counties).where(eq(counties.slug, county));
       if (!row) throw new HttpError(404, 'County not found');
@@ -495,7 +495,7 @@ admin.get(
     const pageSize = Math.min(Math.max(Number(q['pageSize']) || 25, 1), 200);
     const page = Math.max(Number(q['page']) || 0, 0);
 
-    const where = adminWhere(q);
+    const where = await adminWhere(q);
     const [{ total }] = await db.select({ total: count() }).from(resources).where(where);
     const rows = await db
       .select()

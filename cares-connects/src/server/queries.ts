@@ -49,10 +49,53 @@ export async function tagsFor(ids: number[]): Promise<Map<number, string[]>> {
 const OUTER_RESOURCE_ID = sql.raw('"resources"."id"');
 export const OUTER_CATEGORY_ID = sql.raw('"categories"."id"');
 
-/** Matches name, text fields, address, or any tag. */
-export function searchFilter(q: string): SQL | undefined {
+/**
+ * Whether migration 0009 (the resources_fts search index) has been applied. Checked once per
+ * Worker instance: a "yes" is kept, a "no" is checked again after a minute, so search switches
+ * over by itself once the migration runs, and keeps working if it hasn't yet.
+ */
+let indexCheck: { ready: Promise<boolean>; checkedAt: number; found: boolean } | null = null;
+export function hasSearchIndex(): Promise<boolean> {
+  const now = Date.now();
+  if (!indexCheck || (!indexCheck.found && now - indexCheck.checkedAt > 60_000)) {
+    const check = { ready: Promise.resolve(false), checkedAt: now, found: false };
+    check.ready = db
+      .get<{ n: number }>(sql`select count(*) as n from sqlite_master where type = 'table' and name = 'resources_fts'`)
+      .then((row) => (check.found = Number(row?.n ?? 0) > 0))
+      .catch(() => false);
+    indexCheck = check;
+  }
+  return indexCheck.ready;
+}
+
+/** For tests: forget the cached answer. */
+export function resetSearchIndexCheck(): void {
+  indexCheck = null;
+}
+
+/** The trigram index needs 3+ characters; shorter searches use the old scan. */
+export const MIN_INDEXED_SEARCH = 3;
+
+/** A search term as an FTS5 phrase: matches that exact run of characters anywhere, ignoring case. */
+export function ftsPhrase(term: string): string {
+  return `"${term.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Matches name, text fields, address, or any tag. Uses the full-text index when it's there,
+ * which reads a handful of index rows instead of every listing and every tag.
+ */
+export async function searchFilter(q: string): Promise<SQL | undefined> {
   const term = q.trim();
   if (!term) return undefined;
+  if ([...term].length >= MIN_INDEXED_SEARCH && (await hasSearchIndex())) {
+    return sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(term)})`;
+  }
+  return scanFilter(term);
+}
+
+/** The original search: reads every listing (and its tags). Kept for short terms and as a fallback. */
+export function scanFilter(term: string): SQL | undefined {
   const pattern = `%${term.replace(/[%_\\]/g, '\\$&')}%`;
   return or(
     sql`${resources.name} like ${pattern} escape '\\'`,
@@ -77,8 +120,8 @@ export function servesCounty(countyId: number): SQL {
 }
 
 /** WHERE clause for the admin table's filters (search, county, status, category, duplicates, archived). */
-export function adminWhere(q: Record<string, unknown>): SQL | undefined {
-  const filters: (SQL | undefined)[] = [searchFilter(String(q['q'] ?? ''))];
+export async function adminWhere(q: Record<string, unknown>): Promise<SQL | undefined> {
+  const filters: (SQL | undefined)[] = [await searchFilter(String(q['q'] ?? ''))];
 
   const county = String(q['county'] ?? '');
   if (county === 'statewide') filters.push(eq(resources.statewide, true));
