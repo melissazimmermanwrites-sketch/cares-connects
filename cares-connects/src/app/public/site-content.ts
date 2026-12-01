@@ -36,7 +36,7 @@ export const DONATION_OPTIONS = [
 export const IMAGES = {
   logo: null as string | null,
   about: '/images/about.webp' as string | null,
-  campaign: null as string | null,
+  campaign: '/images/campaign.webp' as string | null,
 };
 
 export type BrandColor = 'navy' | 'blue' | 'sky' | 'green' | 'yellow' | 'orange';
