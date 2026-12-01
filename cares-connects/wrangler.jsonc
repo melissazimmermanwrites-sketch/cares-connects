@@ -1,8 +1,10 @@
-// Cloudflare Workers config. Deployed from a local build (see HANDOFF.md):
-//   npm run build && npx wrangler deploy
+// Cloudflare Workers config. GitHub deploys it on every merge to main
+// (.github/workflows/deploy.yml). By hand, if ever needed: npm run build && npx wrangler deploy
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cares-connects",
+  // Not a secret: it appears in every Cloudflare dashboard address. Lets GitHub deploy without it.
+  "account_id": "6c3c76f6193efc384a34fac76e45cd4d",
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],

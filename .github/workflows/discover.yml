@@ -29,10 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: cares-connects/package-lock.json
       - run: npm ci
-      - run: npm run db:migrate
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+      # No db:migrate here: it would change the live database on a schedule, with no backup first.
+      # Migrations are run by hand (HANDOFF.md, section 4).
       - run: npm run discover
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
