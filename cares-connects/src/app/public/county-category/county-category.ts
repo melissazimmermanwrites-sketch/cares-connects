@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
+import { countyCategoryContent } from '../../../shared/county-category-content';
 import { countyHub, hubFromSegment } from '../../../shared/county-hubs';
 import { resourceParam } from '../../../shared/slug';
 import { CATEGORY_ICONS } from '../find-help/find-help';
@@ -24,6 +25,13 @@ const CRISIS_ADJACENT = new Set([
 
 /** Fewer verified listings than this and the page stays out of search results. */
 export const MIN_VERIFIED_FOR_INDEX = 3;
+
+/** Cut a sentence run to a meta description length on a word boundary. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+}
 
 /** One category in one county, e.g. /ca-placer-county/food. */
 @Component({
@@ -60,6 +68,13 @@ export class CountyCategory {
   readonly list = computed(() => (this.listings.hasValue() ? (this.listings.value() ?? []) : []));
   readonly verifiedCount = computed(() => this.list().filter((r) => r.verificationStatus === 'verified').length);
 
+  /** Written copy for this page; pages without it stay out of search results. */
+  readonly content = computed(() => {
+    const h = this.hub();
+    return h ? countyCategoryContent(h.slug, this.categorySlug()) : undefined;
+  });
+  readonly published = computed(() => this.content()?.published === true);
+
   readonly icon = computed(() => CATEGORY_ICONS[this.categorySlug()] ?? 'category');
   readonly crisis = computed(() => CRISIS_ADJACENT.has(this.categorySlug()));
   /** "Roseville, Rocklin, Lincoln" for titles and the summary line. */
@@ -74,14 +89,17 @@ export class CountyCategory {
       const path = `${h.path}/${c.slug}`;
       const loaded = this.listings.hasValue();
       const verified = this.verifiedCount();
+      const content = this.content();
       this.seo.update({
-        title: `${c.name} in ${county}: ${this.topCities()} · CARES Connects`,
-        description: loaded
-          ? `${verified} verified ${c.name.toLowerCase()} programs serving ${county}, California, with phone numbers, websites and directions.`
-          : `Verified ${c.name.toLowerCase()} programs serving ${county}, California.`,
+        title: `${content?.title ?? `${c.name} in ${county}: ${this.topCities()}`} · CARES Connects`,
+        description: content
+          ? clip(content.answer[0], 158)
+          : loaded
+            ? `${verified} verified ${c.name.toLowerCase()} programs serving ${county}, California, with phone numbers, websites and directions.`
+            : `Verified ${c.name.toLowerCase()} programs serving ${county}, California.`,
         path,
-        // Thin pages stay out of search results until they fill in.
-        noindex: loaded && verified < MIN_VERIFIED_FOR_INDEX,
+        // Only written, published pages with enough verified listings go to search engines.
+        noindex: !this.published() || (loaded && verified < MIN_VERIFIED_FOR_INDEX),
         jsonLd: {
           '@context': 'https://schema.org',
           '@graph': [

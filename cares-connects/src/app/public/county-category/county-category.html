@@ -18,15 +18,22 @@
       <div class="wrap hero-grid">
         <div>
           <span class="cc-rainbow"></span>
-          <h1 class="cc-heading">{{ category()?.name }} in {{ h.name }} County</h1>
-          <p class="lead">
-            @if (listings.hasValue()) {
-              {{ verifiedCount() }} verified {{ verifiedCount() === 1 ? 'program' : 'programs' }} serving {{ topCities() }}, and the rest
-              of {{ h.name }} County.
-            } @else {
-              Verified programs serving {{ topCities() }}, and the rest of {{ h.name }} County.
+          @if (content(); as copy) {
+            <h1 class="cc-heading">{{ copy.headline }}</h1>
+            @for (para of copy.answer; track $index) {
+              <p class="lead">{{ para }}</p>
             }
-          </p>
+          } @else {
+            <h1 class="cc-heading">{{ category()?.name }} in {{ h.name }} County</h1>
+            <p class="lead">
+              @if (listings.hasValue()) {
+                {{ verifiedCount() }} verified {{ verifiedCount() === 1 ? 'program' : 'programs' }} serving {{ topCities() }}, and the rest
+                of {{ h.name }} County.
+              } @else {
+                Verified programs serving {{ topCities() }}, and the rest of {{ h.name }} County.
+              }
+            </p>
+          }
         </div>
         <span class="hero-icon" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></span>
       </div>
@@ -55,11 +62,30 @@
       </section>
     }
 
+    @if (content(); as copy) {
+      <section class="section know" aria-labelledby="know-title">
+        <div class="wrap">
+          <span class="cc-rainbow"></span>
+          <h2 id="know-title" class="cc-heading big">What to know</h2>
+          <ul class="know-list">
+            @for (item of copy.whatToKnow; track $index) {
+              <li><strong>{{ item.lead }}</strong> {{ item.text }}</li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
     <!-- Listings -->
     <section class="section gray listings" aria-labelledby="list-title">
       <div class="wrap">
         <h2 id="list-title" class="cc-heading big">Programs in {{ h.name }} County</h2>
-        <p class="sub">Call ahead to confirm hours and eligibility.</p>
+        <p class="sub">
+          @if (listings.hasValue()) {
+            {{ verifiedCount() }} verified {{ verifiedCount() === 1 ? 'program' : 'programs' }}.
+          }
+          Call ahead to confirm hours and eligibility.
+        </p>
         @if (listings.isLoading()) {
           <mat-progress-bar mode="indeterminate" aria-label="Loading programs" />
         }

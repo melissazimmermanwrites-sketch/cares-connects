@@ -1,0 +1,277 @@
+/**
+ * Copy for county + category pages (/ca-placer-county/food). A page is published (indexed, in the
+ * sitemap, linked from its county hub) only when it has an entry here with `published: true`.
+ * Every fact in this copy comes from a listing in the database; edit both together.
+ * Source of truth for the wording: the "County + category page copy (Phase 1)" doc.
+ */
+export interface KnowItem {
+  /** Bold lead-in, e.g. "Got an eviction notice?" */
+  lead: string;
+  text: string;
+}
+
+export interface CountyCategoryContent {
+  published: boolean;
+  /** Browser tab and Google title, before " · CARES Connects". */
+  title: string;
+  headline: string;
+  /** The answer under the headline, one string per paragraph. */
+  answer: string[];
+  whatToKnow: KnowItem[];
+}
+
+const CONTENT: Record<string, CountyCategoryContent> = {
+  'sacramento/shelter-and-housing': {
+    published: true,
+    title: 'Emergency shelter and housing help in Sacramento County',
+    headline: 'Emergency shelter and housing help in Sacramento County',
+    answer: [
+      'Sacramento Steps Forward runs the Coordinated Access System, the countywide front door to shelter, housing navigation and homelessness prevention. The Salvation Army’s Center of Hope and First Step Communities run large shelters for adults. Family Promise of Sacramento and Next Move shelter families with children.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Start with the Coordinated Access System.',
+        text: 'Sacramento Steps Forward refers people countywide to shelter, housing navigation, prevention help and permanent supportive housing.',
+      },
+      {
+        lead: 'Families with children',
+        text: 'can turn to Family Promise of Sacramento, which runs a 24/7 shelter program with a day center, or Next Move, which has 20 private units for families.',
+      },
+      {
+        lead: 'Got an eviction notice?',
+        text: 'Legal Services of Northern California defends low-income tenants for free, including help answering a 3-day notice.',
+      },
+      {
+        lead: 'Section 8 waitlists:',
+        text: 'the Sacramento Housing and Redevelopment Agency manages Housing Choice Vouchers and 12 waitlists at sacwaitlist.com. Applying online is free.',
+      },
+      {
+        lead: 'Young adults and survivors:',
+        text: 'Wind Youth Services runs a drop-in center for ages 18 to 24 at 815 S Street. WEAVE runs a confidential safehouse and a 24/7 support line for survivors of domestic violence, sexual assault and trafficking.',
+      },
+    ],
+  },
+  'sacramento/financial-aid': {
+    published: true,
+    title: 'Help paying rent, utilities and bills in Sacramento County',
+    headline: 'Help paying rent, utilities and bills in Sacramento County',
+    answer: [
+      'The Sacramento County Department of Human Assistance handles cash aid, CalFresh and Medi-Cal, and you can apply online through BenefitsCal. For electric bills, SMUD’s Energy Assistance Program Rate lowers your monthly bill if your household qualifies. United Way California Capital Region prepares taxes for free for households earning under $68,000.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Rent help is limited and usually one-time.',
+        text: 'St. Vincent de Paul parish conferences typically ask for an eviction or 3-day notice. The Salvation Army’s rent help depends on available funding.',
+      },
+      {
+        lead: 'Got a SMUD shut-off notice (the grey envelope)?',
+        text: 'The Salvation Army pays up to $200 a year toward an unpaid SMUD balance through EnergyHELP.',
+      },
+      {
+        lead: 'HEAP pays once a year toward energy bills.',
+        text: 'Community Resource Project gives income-eligible households one credit, typically $300 to $600, every 12 months. It covers PG&E and SMUD customers and homes heated with wood, propane or oil.',
+      },
+      {
+        lead: 'File taxes for free.',
+        text: 'United Way’s VITA sites serve households under $68,000, MyFreeTaxes lets households under $89,000 file online, and AARP Foundation Tax-Aide runs from early February to mid-April.',
+      },
+      {
+        lead: 'Free help with debt and credit:',
+        text: 'Money Management International counsels by phone and online 24/7, and Operation HOPE offers free one-on-one coaching.',
+      },
+    ],
+  },
+  'sacramento/food': {
+    // Held until the Sacramento Food Bank listing and the miscategorized listings are fixed.
+    published: false,
+    title: 'Free food, meals and food pantries in Sacramento County',
+    headline: 'Free food, meals and food pantries in Sacramento County',
+    answer: [
+      'Loaves & Fishes serves a free noon meal 7 days a week at 1351 North C Street in Sacramento. Meals on Wheels Sacramento County delivers meals to homebound seniors 60 and older. CalFresh puts monthly food benefits on an EBT card for households that qualify.',
+    ],
+    whatToKnow: [
+      { lead: 'Hot meals:', text: 'Loaves & Fishes serves lunch 364 days a year, and Union Gospel Mission serves free hot dinners.' },
+      {
+        lead: 'Seniors:',
+        text: 'Meals on Wheels runs Community Cafe lunch sites along with home delivery. The Ethel MacLeod Hart Senior Center’s All Seasons Cafe serves meals for adults 50 and older.',
+      },
+      {
+        lead: 'Young adults 18 to 24:',
+        text: 'Wind Youth Services serves breakfast from 9 to 10 am and lunch from 1 to 2 pm at its drop-in center, 815 S Street.',
+      },
+      {
+        lead: 'CalFresh works at grocery stores, farmers markets, some restaurants and online retailers.',
+        text: 'Apply online through BenefitsCal or through the county Department of Human Assistance.',
+      },
+    ],
+  },
+  'sacramento/legal': {
+    published: true,
+    title: 'Free legal aid and legal help in Sacramento County',
+    headline: 'Free legal aid and legal help in Sacramento County',
+    answer: [
+      'Legal Services of Northern California gives free civil legal help to low-income Sacramento County residents, including eviction defense, public benefits appeals and Medi-Cal problems. The Sacramento Superior Court’s Self-Help Center helps people without a lawyer with divorce, custody, support and restraining order forms.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Age 60 or older?',
+        text: 'Legal Services of Northern California’s Senior Legal Hotline gives free advice by phone on almost any civil issue. Grandparent caregivers 55 and older qualify too.',
+      },
+      {
+        lead: 'Clearing a criminal record:',
+        text: 'the Sacramento County Public Defender runs a free record relief (expungement) program, and Capital Pro Bono’s volunteer attorneys handle misdemeanor expungements.',
+      },
+      {
+        lead: 'Sued over a debt?',
+        text: 'The Public Law Library’s Civil Self Help center helps with debt collection lawsuits and wage garnishment exemptions. Capital Pro Bono runs a Debt Clinic.',
+      },
+      {
+        lead: 'Survivors of domestic violence, sexual assault or trafficking:',
+        text: 'WEAVE Legal gives free help with restraining orders and related family law cases.',
+      },
+      {
+        lead: 'Disability rights:',
+        text: 'Disability Rights California gives free legal advice and advocacy on discrimination, special education, housing and services.',
+      },
+    ],
+  },
+  'sacramento/substance-abuse-and-recovery': {
+    published: true,
+    title: 'Drug and alcohol treatment, detox and recovery in Sacramento County',
+    headline: 'Drug and alcohol treatment, detox and recovery in Sacramento County',
+    answer: [
+      'Sacramento County Behavioral Health Services is the front door to publicly funded treatment for adults 18 and older. It screens you by phone, then refers you to outpatient care, medication assisted treatment, detox or residential treatment. WellSpace Health runs medically managed detox at 1550 Juliesse Avenue in Sacramento.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Medication for opioid and alcohol use:',
+        text: 'WellSpace Health offers buprenorphine and naltrexone alongside counseling.',
+      },
+      {
+        lead: 'No-cost residential recovery:',
+        text: 'Powerhouse Ministries runs faith-based programs for men in Folsom and for women with or without children. Sacramento Recovery House runs 30, 60 and 90 day live-in programs for men and a separate program for women.',
+      },
+      {
+        lead: 'Pregnant or parenting women:',
+        text: 'Volunteers of America’s Options for Recovery lets children under 5 stay with their mothers during about 90 days of treatment.',
+      },
+      {
+        lead: 'Free meetings every day:',
+        text: 'call the AA hotline at (916) 454-1100, or call or text your ZIP code to the NA helpline at (877) 623-6363. SMART Recovery runs secular meetings in person and online.',
+      },
+      {
+        lead: 'Overdose prevention:',
+        text: 'Harm Reduction Services and SANE give out free naloxone (Narcan) and sterile supplies.',
+      },
+    ],
+  },
+  'placer/food': {
+    published: true,
+    title: 'Food pantries and free meals in Roseville, Lincoln, Auburn and Placer County',
+    headline: 'Food pantries and free meals in Placer County',
+    answer: [
+      'In Roseville, the St. Vincent Dining Room at 105 Bonita Street serves free meals with no ID required, and St. Vincent de Paul’s Food Locker is open Monday, Wednesday and Friday from 9 to 11 am. In Auburn, the Salvation Army’s food pantry at 286 Sutter Street opens Monday, Wednesday and Friday from 10 am to 2 pm. Lincoln has four pantries, including St. Vincent de Paul, open Tuesday through Friday from 8 am to noon.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Free meals in Roseville:',
+        text: 'the St. Vincent Dining Room serves Tuesday through Thursday from noon to 1:30 pm and on weekends from 2:30 to 4 pm.',
+      },
+      {
+        lead: 'Bring ID to the Salvation Army in Auburn on your first visit,',
+        text: 'along with proof of residency and your children’s birth certificates or guardianship papers. It hands out ready-to-eat lunch bags all week for people experiencing homelessness.',
+      },
+      {
+        lead: 'Lincoln pantries:',
+        text: 'St. Vincent de Paul (Tuesday to Friday, 8 am to noon), St. James Episcopal Church at 490 K Street (Fridays, 9 to 11 am), The Salt Mine at 590 Lincoln Boulevard, and The HUB family resource center.',
+      },
+      {
+        lead: 'Seniors 60 and older:',
+        text: 'Seniors First delivers Meals on Wheels three times a week across western Placer County. The suggested donation is $6 a meal, and no one is turned away for being unable to pay. In Roseville and Rocklin, St. Vincent de Paul’s BAGS program delivers groceries to homebound seniors and adults with disabilities.',
+      },
+      {
+        lead: 'CalFresh',
+        text: 'puts monthly food benefits on an EBT card. Apply online through BenefitsCal or call Placer County at (888) 385-5160.',
+      },
+    ],
+  },
+  'placer/shelter-and-housing': {
+    published: true,
+    title: 'Emergency shelter and housing help in Roseville, Auburn and Placer County',
+    headline: 'Emergency shelter and housing help in Placer County',
+    answer: [
+      'If you’re facing homelessness in Placer County, call the county’s Homeless Resource Helpline at (833) 375-2237. It’s the first step into Coordinated Entry, which places people in shelter and housing countywide. The Gathering Inn runs the county’s three main emergency shelters, in Roseville and Auburn.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Shelters:',
+        text: 'the South Placer Emergency Shelter in Roseville has about 60 beds a night for adults and families. The Mid Placer Emergency Shelter in Auburn has 100 beds for adults 18 and older and is staffed 24/7.',
+      },
+      {
+        lead: 'Families with children:',
+        text: 'Roseville Home Start has five on-site units for families of 2 to 7 people. Acres of Hope in Applegate houses women with children for up to two years.',
+      },
+      {
+        lead: 'Section 8:',
+        text: 'the Roseville Housing Authority covers Roseville and Rocklin, and the Placer County Housing Authority covers the rest of the county. The county takes pre-applications online only while its waitlist is open.',
+      },
+      {
+        lead: 'Behind on rent?',
+        text: 'St. Vincent de Paul in Roseville and Auburn and the Salvation Army in Auburn help with rent and utility bills when funding allows. Call first to ask what they need from you.',
+      },
+      {
+        lead: 'Survivors of domestic violence, sexual assault or trafficking:',
+        text: 'Stand Up Placer runs a confidential, pet-friendly safe house. Its helpline, (800) 575-5352, answers 24/7.',
+      },
+    ],
+  },
+  'placer/financial-aid': {
+    published: true,
+    title: 'Help paying rent, utilities and bills in Placer County',
+    headline: 'Help paying rent, utilities and bills in Placer County',
+    answer: [
+      'Placer County Health and Human Services handles cash aid, CalFresh and Medi-Cal. Apply online through BenefitsCal, by mail, or in person at 11434 B Avenue in Auburn. For energy bills, Project GO pays $350 to $1,000 once a year toward gas, electric, propane or firewood, depending on your income and energy costs.',
+    ],
+    whatToKnow: [
+      {
+        lead: 'Applying to Project GO:',
+        text: 'call (888) 524-5705 and press 1 for Placer County. Staff return calls within 24 to 48 hours. If the mailbox is full, try again after 9 am the next day. Have your income documents and utility bills ready.',
+      },
+      {
+        lead: 'Emergency rent or utility help:',
+        text: 'the Salvation Army in Auburn helps when funding allows. Call for an appointment and bring ID, proof of residency, and the bill or notice you need help with.',
+      },
+      {
+        lead: 'Adults without children at home',
+        text: 'can apply in person for General Relief, the county’s time-limited cash aid.',
+      },
+      {
+        lead: 'File taxes for free.',
+        text: 'AARP Foundation Tax-Aide runs from early February to mid-April, and MyFreeTaxes lets households under $89,000 file online. Workers earning up to $32,900 may qualify for CalEITC (2025 tax year).',
+      },
+      {
+        lead: 'Free help with debt and credit:',
+        text: 'Money Management International counsels by phone and online 24/7, and Operation HOPE offers free one-on-one coaching.',
+      },
+    ],
+  },
+};
+
+/** The copy for one county + category page, or undefined if it has none yet. */
+export function countyCategoryContent(county: string, category: string): CountyCategoryContent | undefined {
+  return CONTENT[`${county}/${category}`];
+}
+
+/** Published county + category pages, for the sitemap and the hub links. */
+export function publishedCountyCategories(): { county: string; category: string }[] {
+  return Object.entries(CONTENT)
+    .filter(([, c]) => c.published)
+    .map(([key]) => {
+      const [county, category] = key.split('/');
+      return { county, category };
+    });
+}
+
+export function isPublishedCountyCategory(county: string, category: string): boolean {
+  return countyCategoryContent(county, category)?.published === true;
+}
