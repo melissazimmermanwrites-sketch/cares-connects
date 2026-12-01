@@ -118,6 +118,8 @@ function toPublic(r: Resource, cats: CategoryRef[], tagNames: string[], areas: C
     services: r.services,
     notes: r.notes,
     verificationStatus: r.verificationStatus,
+    verifiedAt: iso(r.verifiedAt),
+    updatedAt: iso(r.updatedAt) ?? new Date(0).toISOString(),
     categories: cats,
     tags: tagNames,
   };
@@ -257,6 +259,9 @@ async function adminResource(id: number): Promise<AdminResource> {
  */
 const FACET_CACHE_MS = 10 * 60 * 1000;
 
+/** Database rule: 211 is listed last in every list, not first because "2" sorts before letters. */
+const TWO_ONE_ONE_LAST = sql`case when ${resources.name} like '211%' then 1 else 0 end`;
+
 export const api = Router();
 api.use(express.json({ limit: '200kb' }));
 api.use(sameOriginOnly);
@@ -298,7 +303,7 @@ api.get(
       .select()
       .from(resources)
       .where(and(...filters))
-      .orderBy(asc(resources.name))
+      .orderBy(TWO_ONE_ONE_LAST, asc(resources.name))
       .limit(300);
     const ids = rows.map((r) => r.id);
     const [cats, tagMap, areas] = await Promise.all([categoriesFor(ids), tagsFor(ids), countiesFor(ids)]);
@@ -327,7 +332,7 @@ api.get(
         .select()
         .from(resources)
         .where(where)
-        .orderBy(asc(resources.name), asc(resources.id))
+        .orderBy(TWO_ONE_ONE_LAST, asc(resources.name), asc(resources.id))
         .limit(DIRECTORY_PAGE_SIZE)
         .offset((page - 1) * DIRECTORY_PAGE_SIZE),
     ]);

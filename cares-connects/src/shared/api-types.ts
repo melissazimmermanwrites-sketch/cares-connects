@@ -82,6 +82,10 @@ export interface PublicResource {
   services: string | null;
   notes: string | null;
   verificationStatus: VerificationStatus;
+  /** ISO date the listing was last verified, if recorded. */
+  verifiedAt: string | null;
+  /** ISO date the listing was last changed. */
+  updatedAt: string;
   categories: CategoryRef[];
   tags: string[];
 }

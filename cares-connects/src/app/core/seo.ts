@@ -108,4 +108,30 @@ export const ORGANIZATION_JSONLD = {
   ],
   nonprofitStatus: 'Nonprofit501c3',
   sameAs: ['https://instagram.com/cares_connects', 'https://www.linkedin.com/company/cares-connects'],
+};
+
+/** Home page: the organization plus the site's search box (lets search engines offer it directly). */
+export const HOME_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    (({ '@context': _c, ...org }) => org)(ORGANIZATION_JSONLD),
+    {
+      '@type': 'WebSite',
+      name: 'CARES Connects',
+      url: SITE_URL,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/find?q={search_term_string}` },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
+};
+
+/** A breadcrumb trail as schema.org BreadcrumbList. Paths are site-relative, e.g. "/category/food". */
+export function breadcrumbJsonLd(trail: { name: string; path: string }[]): object {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: SITE_URL + t.path })),
+  };
 }

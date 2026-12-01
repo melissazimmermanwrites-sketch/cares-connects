@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
-import { ORGANIZATION_JSONLD, Seo } from '../../core/seo';
+import { HOME_JSONLD, Seo } from '../../core/seo';
 import { serviceAreaLabel } from '../../../shared/api-types';
 import { resourceLink } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
@@ -63,7 +63,7 @@ export class Home {
       description:
         'Free directory of verified local resources in Placer and Sacramento Counties: food, shelter, health care, crisis support, legal help and 30+ more categories. No account needed.',
       path: '/',
-      jsonLd: ORGANIZATION_JSONLD,
+      jsonLd: HOME_JSONLD,
     });
   }
 }

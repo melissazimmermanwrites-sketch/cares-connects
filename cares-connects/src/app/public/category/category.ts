@@ -5,7 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
-import { Seo } from '../../core/seo';
+import { breadcrumbJsonLd, Seo } from '../../core/seo';
+import { resourceParam } from '../../../shared/slug';
+import { SITE_URL } from '../site-content';
 import { CountyFilter } from '../county-filter';
 import { ResourceCard } from '../resource-card/resource-card';
 
@@ -34,12 +36,43 @@ export class CategoryPage {
     effect(() => {
       const c = this.category();
       if (!c) return;
+      // Only the both-county view is described to search engines; ?county= is a filter on the same page.
+      const listings = !this.county() && this.resources.hasValue() ? (this.resources.value() ?? []) : [];
+      const path = `/category/${c.slug}`;
       this.seo.update({
         title: `${c.name} in Placer & Sacramento · CARES Connects`,
         description:
           c.description ??
           `${c.resourceCount} verified ${c.name.toLowerCase()} programs in Placer and Sacramento Counties, with phone numbers, websites and directions.`,
-        path: `/category/${c.slug}`,
+        path,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'CollectionPage',
+              name: `${c.name} in Placer and Sacramento Counties`,
+              url: SITE_URL + path,
+              ...(listings.length
+                ? {
+                    mainEntity: {
+                      '@type': 'ItemList',
+                      numberOfItems: listings.length,
+                      itemListElement: listings.map((r, i) => ({
+                        '@type': 'ListItem',
+                        position: i + 1,
+                        name: r.name,
+                        url: `${SITE_URL}/resource/${resourceParam(r)}`,
+                      })),
+                    },
+                  }
+                : {}),
+            },
+            breadcrumbJsonLd([
+              { name: 'Home', path: '/' },
+              { name: c.name, path },
+            ]),
+          ],
+        },
       });
     });
   }

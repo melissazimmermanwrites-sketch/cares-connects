@@ -1,3 +1,4 @@
+import { legacyRedirects } from './redirects';
 import { type NextFunction, type Request, type Response, Router } from 'express';
 import { asc, eq } from 'drizzle-orm';
 import { db } from './db/client';
@@ -37,6 +38,8 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
 export const siteFiles = Router();
 
 siteFiles.use(mediaRouter);
+
+siteFiles.use(legacyRedirects);
 
 siteFiles.get('/robots.txt', (_req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600');
