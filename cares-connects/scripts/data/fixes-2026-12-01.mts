@@ -5,7 +5,7 @@
  *
  *  1. CalFresh: drop the leftover spreadsheet wording "Listed in this Financial tab".
  *  2. Archive the "Immigration Legal Services Providers (summary row)" note.
- *  3. Archive A Community For Peace (closed).
+ *  3. (A Community For Peace moved to fixes-2026-12-01b, approved and run separately.)
  *  4. Merge duplicate pairs: keep one, give it the other's categories and tags, archive the other.
  *     Consulate of Mexico, Whole Person Learning, Sacramento Food Bank diaper bank,
  *     City of Refuge, Salvation Army Sacramento Metro.
@@ -30,7 +30,6 @@ const today = new Date();
 const NAMES = {
   calfresh: "CalFresh (administered by Placer County HHSA and Sacramento County DHA)",
   summaryRow: "Immigration Legal Services Providers (summary row: see Undocumented Resources tab)",
-  acfp: "A Community For Peace",
   consulate: "Consulate General of Mexico in Sacramento",
   consulateLegal: "Consulate General of Mexico in Sacramento (Legal Assistance and Protection Department)",
   wplHope: "Whole Person Learning (HOPE, Housing Opportunities Providing Experience)",
@@ -52,7 +51,7 @@ const CALFRESH_OLD =
   'Listed in this Financial tab as a core income support for household budgets: applying for CalFresh alongside cash aid often frees cash for rent and utilities.';
 const CALFRESH_NEW = 'Applying for CalFresh alongside cash aid often frees cash for rent and utilities.';
 
-const ARCHIVE_ONLY: Key[] = ['summaryRow', 'acfp'];
+const ARCHIVE_ONLY: Key[] = ['summaryRow'];
 /** [keep, archive, categories NOT to carry over]. City of Refuge and the Salvation Army copy were
  *  only in Food by mistake, so Food stays behind. */
 const MERGES: [Key, Key, string[]][] = [
