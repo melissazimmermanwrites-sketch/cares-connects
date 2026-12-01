@@ -35,7 +35,7 @@ export const DONATION_OPTIONS = [
  */
 export const IMAGES = {
   logo: null as string | null,
-  about: null as string | null,
+  about: '/images/about.webp' as string | null,
   campaign: null as string | null,
 };
 
