@@ -46,6 +46,7 @@ import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
 import { adminWhere, categoriesFor, countiesFor, inCategory, OUTER_CATEGORY_ID, searchFilter, servesCounty, tagsFor } from './queries';
+import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
 import { discoveryRouter } from './discovery/routes';
@@ -250,6 +251,12 @@ async function adminResource(id: number): Promise<AdminResource> {
 
 // ---------- routes ----------
 
+/**
+ * How long the public category and county counts are reused before Turso is asked again. They
+ * appear on nearly every page, so caching them removes most of the site's database reads.
+ */
+const FACET_CACHE_MS = 10 * 60 * 1000;
+
 export const api = Router();
 api.use(express.json({ limit: '200kb' }));
 api.use(sameOriginOnly);
@@ -263,7 +270,8 @@ api.get(
   '/categories',
   handle(async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
-    res.json((await categorySummaries(false)).filter((c) => c.resourceCount > 0));
+    const summaries = await cached('public-categories', FACET_CACHE_MS, () => categorySummaries(false));
+    res.json(summaries.filter((c) => c.resourceCount > 0));
   }),
 );
 
@@ -363,7 +371,8 @@ api.get(
   '/counties',
   handle(async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=300');
-    res.json((await countySummaries()).filter((c) => c.resourceCount > 0));
+    const summaries = await cached('public-counties', FACET_CACHE_MS, countySummaries);
+    res.json(summaries.filter((c) => c.resourceCount > 0));
   }),
 );
 
@@ -416,6 +425,11 @@ const admin = Router();
 admin.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   requireAdmin(req, res, next).catch(next);
+});
+// Any admin change (listings, categories, approvals) refreshes the cached public counts.
+admin.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', clearCache);
+  next();
 });
 
 admin.post(
