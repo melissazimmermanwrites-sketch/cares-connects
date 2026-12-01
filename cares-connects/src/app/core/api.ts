@@ -7,6 +7,7 @@ import type {
   AdminStats,
   CategoryInput,
   CategorySummary,
+  CountyHubSummary,
   CountySummary,
   DiscoveryQuery,
   DiscoveryRow,
@@ -64,6 +65,9 @@ export class Api {
   }
   counties() {
     return this.http.get<CountySummary[]>('/api/counties');
+  }
+  countyHub(slug: string) {
+    return this.http.get<CountyHubSummary>(`/api/counties/${encodeURIComponent(slug)}/summary`);
   }
   locate(q: string) {
     return this.http.get<LocateResult>('/api/locate', { params: toParams({ q }) });

@@ -1,3 +1,4 @@
+import { hubFromSegment } from '../shared/county-hubs';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth';
 
@@ -133,6 +134,14 @@ export const routes: Routes = [
       {
         path: 'resource/:id',
         loadComponent: () => import('./public/resource-detail/resource-detail').then((m) => m.ResourceDetail),
+      },
+      {
+        // County hubs: /ca-placer-county, /ca-sacramento-county (see shared/county-hubs.ts).
+        matcher: (segments) =>
+          segments.length === 1 && hubFromSegment(segments[0].path)
+            ? { consumed: segments, posParams: { hubSegment: segments[0] } }
+            : null,
+        loadComponent: () => import('./public/county-hub/county-hub').then((m) => m.CountyHub),
       },
       {
         path: '**',
