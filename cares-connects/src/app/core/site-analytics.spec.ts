@@ -1,4 +1,4 @@
-import { reportedPath, analyticsPath, isTrackedPath } from './site-analytics';
+import { prefersNoTracking, reportedPath, analyticsPath, isTrackedPath } from './site-analytics';
 
 describe('analyticsPath', () => {
   it('drops what people typed into search', () => {
@@ -44,5 +44,17 @@ describe('reportedPath', () => {
   it('leaves other pages alone', () => {
     expect(reportedPath('/ca-placer-county')).toBe('/ca-placer-county');
     expect(reportedPath('/blog/some-post')).toBe('/blog/some-post');
+  });
+});
+
+describe('prefersNoTracking', () => {
+  it('honors Do Not Track and Global Privacy Control', () => {
+    expect(prefersNoTracking({ doNotTrack: '1' } as Navigator)).toBe(true);
+    expect(prefersNoTracking({ globalPrivacyControl: true } as unknown as Navigator)).toBe(true);
+  });
+
+  it('allows analytics otherwise', () => {
+    expect(prefersNoTracking({ doNotTrack: null } as unknown as Navigator)).toBe(false);
+    expect(prefersNoTracking(undefined)).toBe(false);
   });
 });

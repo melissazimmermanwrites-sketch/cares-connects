@@ -1,0 +1,149 @@
+<div class="page">
+  <header class="head">
+    <span class="cc-rainbow"></span>
+    <h1 class="cc-heading">Privacy policy</h1>
+    <p>Effective {{ effective }}</p>
+    <p>
+      CARES Connects (Community Alliance of Resources, Education, and Support) is a California 501(c)(3) nonprofit. We run
+      caresconnects.org, a free directory of verified local help in Placer and Sacramento counties. This policy explains what
+      information the site collects, why, and what we do with it.
+    </p>
+  </header>
+
+  <section>
+    <h2>The short version</h2>
+    <ul>
+      <li>You can search, browse and use the chat without an account and without telling us who you are.</li>
+      <li>We collect names and email addresses only when you choose to send them through a form.</li>
+      <li>We don't sell personal information.</li>
+      <li>
+        Directory pages for sensitive needs, like domestic violence or suicide prevention help, are never reported to Google
+        Analytics by name.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Searching and browsing</h2>
+    <p>
+      When you search, your browser sends what you typed and the county you chose to our server so it can find matching
+      programs. We don't save searches or connect them to you.
+    </p>
+    <p>
+      Like every website, our hosting provider handles the technical details of each request (such as your IP address and
+      browser type) to deliver the page and protect the site from attacks.
+    </p>
+  </section>
+
+  <section>
+    <h2>The chat</h2>
+    <p>
+      The "Find help" chat works out its answers inside your own browser. Two things go to our server: the ZIP code, city or
+      county you type, so we can tell which county you're in, and any words you type to narrow the results, which are sent as
+      a search. Then your browser asks our server for matching programs, the same way a search does. We don't save any of it.
+    </p>
+  </section>
+
+  <section>
+    <h2>Google Analytics</h2>
+    <p>
+      We use Google Analytics to count visits and see which kinds of pages people use, so we can improve the directory.
+      Google Analytics sets cookies and receives your IP address, which Google uses to estimate a general location.
+    </p>
+    <p>
+      We limit what Google sees. Search words never reach Google. Directory pages for sensitive needs, like domestic
+      violence, suicide prevention, immigration or substance use, are reported only as "a category page." Blog posts are
+      reported by their title. Program listings are reported only as "a listing page." If your browser sends a Do Not Track
+      or Global Privacy Control signal, we don't load Google Analytics at all.
+    </p>
+  </section>
+
+  <section>
+    <h2>Forms you choose to send</h2>
+    <ul>
+      <li>
+        <strong>Contact form:</strong> your name, email address and message. We use them to reply, and we keep them in our
+        admin system.
+      </li>
+      <li>
+        <strong>List your organization:</strong> the organization's details and a contact name and email. We email that
+        contact to confirm the submission, and we keep the submission to review it.
+      </li>
+    </ul>
+    <p>
+      To block spam, these forms keep a scrambled code made from your IP address for up to 24 hours. We never store the
+      address itself. The "list your organization" form also uses Cloudflare Turnstile, a check that tells people from bots.
+    </p>
+  </section>
+
+  <section>
+    <h2>Service providers</h2>
+    <p>These companies process information for us, only to run the site:</p>
+    <ul>
+      <li><strong>Cloudflare:</strong> hosting, security and spam checks</li>
+      <li><strong>Turso:</strong> our database</li>
+      <li><strong>Resend:</strong> sending emails</li>
+      <li><strong>Google:</strong> Google Analytics</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Sharing</h2>
+    <p>We don't sell or rent personal information. We share it only with the service providers above, or when the law requires it.</p>
+    <p>
+      We may publish or share reports about community needs, such as how often people look for each kind of help in a
+      county. Those reports contain no personal information.
+    </p>
+  </section>
+
+  <section>
+    <h2>Your choices</h2>
+    <ul>
+      <li>
+        <strong>Analytics:</strong> turn on Do Not Track or Global Privacy Control in your browser, or block cookies, and
+        Google Analytics won't run.
+      </li>
+      <li>
+        <strong>Information you sent us:</strong> email <a [href]="'mailto:' + email">{{ email }}</a> to see, correct or
+        delete what you sent through a form. We'll answer within 30 days.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Do Not Track</h2>
+    <p>
+      If your browser sends a Do Not Track or Global Privacy Control signal, caresconnects.org doesn't load Google Analytics.
+      The rest of the site works the same.
+    </p>
+  </section>
+
+  <section>
+    <h2>Children</h2>
+    <p>
+      The site isn't directed to children under 13, and we don't knowingly collect personal information from them. If you
+      think a child sent us information through a form, email us and we'll delete it.
+    </p>
+  </section>
+
+  <section>
+    <h2>Security</h2>
+    <p>
+      The site uses encrypted connections (HTTPS), and only CARES Connects staff can sign in to the admin system. No system
+      is perfectly secure, so please don't send sensitive personal details through our forms.
+    </p>
+  </section>
+
+  <section>
+    <h2>Changes to this policy</h2>
+    <p>
+      When we change this policy, we'll post the new version here with a new effective date. If a change affects how we use
+      information you already sent us, we'll say so at the top of this page.
+    </p>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <p>CARES Connects · <a [href]="'mailto:' + email">{{ email }}</a> · <a routerLink="/contact">Contact form</a></p>
+  </section>
+</div>
