@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
@@ -13,7 +13,7 @@ import { SITE_URL } from '../site-content';
 /** Icon circle colours, in the order the home page uses them, repeated down the grid. */
 const TILE_COLORS = ['navy', 'blue', 'orange', 'green', 'yellow', 'sky'];
 
-/** A county's landing page, e.g. /ca-placer-county: a search box, crisis lines, and every category with its count. */
+/** A county's landing page, e.g. /ca-placer-county: a pointer to the categories, crisis lines, and every category with its count. */
 @Component({
   selector: 'app-county-hub',
   imports: [RouterLink, MatIconModule, MatProgressBarModule],
@@ -23,7 +23,6 @@ const TILE_COLORS = ['navy', 'blue', 'orange', 'green', 'yellow', 'sky'];
 export class CountyHub {
   private readonly api = inject(Api);
   private readonly seo = inject(Seo);
-  private readonly router = inject(Router);
 
   /** The page address, e.g. "ca-placer-county" (set by the route matcher). */
   readonly hubSegment = input.required<string>();
@@ -51,11 +50,12 @@ export class CountyHub {
   /** "Roseville, Rocklin, Lincoln, Auburn, Loomis, Colfax" (the template adds ", and the rest of ..."). */
   readonly cityList = computed(() => (this.hub()?.cities ?? []).join(', '));
 
-  /** Search from the hero box. Without JavaScript the form submits to /find on its own. */
-  search(event: Event, county: string, text: string) {
+  /** "Browse by need" scrolls to the category cards; without JavaScript the link's #needs does it. */
+  scrollToNeeds(event: Event) {
+    const target = document.getElementById('needs');
+    if (!target) return;
     event.preventDefault();
-    const q = text.trim();
-    void this.router.navigate(['/find'], { queryParams: { county, q: q || null } });
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   constructor() {

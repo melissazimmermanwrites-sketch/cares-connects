@@ -77,7 +77,7 @@
   }
 }
 
-// The search box sits where the home page has its map.
+// The "start with what you need" box sits where the home page has its map.
 .first-call {
   padding: 36px;
   border-radius: 24px;
@@ -105,55 +105,8 @@
     font-size: 17px;
   }
 
-  .hub-search {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 18px;
-
-    input[type='search'] {
-      flex: 1;
-      min-width: 0;
-      padding: 12px 16px;
-      border: 0;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 16px;
-      color: var(--cc-navy-deep);
-      background: #fff;
-    }
-
-    input[type='search']:focus-visible {
-      outline: 3px solid var(--cc-sky);
-      outline-offset: 2px;
-    }
-
-    button {
-      flex: none;
-      border: 0;
-      cursor: pointer;
-    }
-  }
-
-  .more {
-    color: #fff;
-    font-weight: 700;
-  }
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-@media (max-width: 480px) {
-  .first-call .hub-search {
-    flex-direction: column;
-  }
-}
 
 // ---------- Crisis lines ----------
 .crisis {
@@ -364,4 +317,9 @@
     width: 40px;
     height: 40px;
   }
+}
+
+// Leave room for the sticky header when "Browse by need" jumps here.
+#needs {
+  scroll-margin-top: 96px;
 }
