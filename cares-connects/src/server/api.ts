@@ -47,7 +47,7 @@ import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
 import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
-import { countTerms, parseSearch, signalScore } from '../shared/search-query';
+import { countTerms, normalizeSearch, parseSearch, signalScore } from '../shared/search-query';
 import type { SearchMatch } from '../shared/api-types';
 import { logAction, logSearch, needsCsv, needsReport } from './search-log';
 import { cached, clearCache } from './cache';
@@ -307,6 +307,13 @@ api.get(
   }),
 );
 
+/** Whether a listing's text names one of the towns typed in the search, as whole words. */
+function inTown(text: string, towns: string[] | undefined): boolean {
+  if (!towns?.length) return false;
+  const t = ` ${normalizeSearch(text)} `;
+  return towns.some((town) => t.includes(` ${town} `));
+}
+
 /** Below this many word matches, a search also shows the categories its wording points to. */
 const FEW_WORD_MATCHES = 5;
 
@@ -355,6 +362,7 @@ api.get(
           crisisLine: slugs.includes('crisis-help-lines'),
           inNeed: slugs.some((slug) => needs.includes(slug)),
           signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
+          inTown: inTown(text, parsed.towns),
         };
       });
     };
@@ -382,10 +390,11 @@ api.get(
     // Order by relevance: the listing's name matching the search counts most ("Roseville Home
     // Start"), then words matched, then signs it's the core service for the need ("nowhere to
     // sleep" → emergency shelters), then being in that category. Crisis wording lifts crisis
-    // lines. 211 stays last.
+    // lines. A town typed in the search ("food pantry loomis") lifts listings in that town above
+    // the rest of the county. 211 stays last.
     const is211 = (name: string) => /^211/.test(name);
     const score = (f: (typeof found)[number]) =>
-      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0);
+      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0);
     found.sort(
       (a, b) =>
         Number(is211(a.r.name)) - Number(is211(b.r.name)) || score(b) - score(a) || a.r.name.localeCompare(b.r.name),
