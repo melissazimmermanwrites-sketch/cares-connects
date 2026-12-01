@@ -1,0 +1,72 @@
+// Same building blocks as the county hub (breadcrumb, hero, crisis cards, calls to action).
+@use '../county-hub/county-hub';
+
+.hero {
+  padding: 32px 0 48px;
+}
+
+.hero-grid {
+  grid-template-columns: 1fr auto;
+  gap: 32px;
+
+  h1 {
+    font-size: clamp(36px, 4.8vw, 58px);
+    margin: 0 0 16px;
+  }
+
+  .lead {
+    font-size: 19px;
+    max-width: 640px;
+    margin: 0;
+  }
+}
+
+// Large category icon in the home page's colors, where the hub has its navy box.
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: var(--cc-sky);
+  color: var(--cc-navy);
+
+  mat-icon {
+    width: 72px;
+    height: 72px;
+    font-size: 72px;
+  }
+}
+
+.listings {
+  .big {
+    margin: 0 0 8px;
+  }
+
+  .sub {
+    margin: 0 0 24px;
+  }
+}
+
+.list {
+  display: grid;
+  gap: 14px;
+}
+
+.disclaimer-band {
+  padding-top: 0;
+
+  .disclaimer {
+    margin: 0;
+  }
+}
+
+.missing {
+  padding: 64px 20px;
+}
+
+@media (max-width: 860px) {
+  .hero-icon {
+    display: none;
+  }
+}
