@@ -1,0 +1,41 @@
+# Applies pending database migrations (cares-connects/drizzle) to the LIVE Turso database.
+# Runs only when someone starts it from the Actions tab ("Run workflow"), never on a schedule.
+#
+# Before running: Turso keeps point-in-time restore for your plan's window (10 days on Developer),
+# so a bad migration can be rolled back from the Turso dashboard. For extra safety, make a copy
+# first: turso db create cares-connects-backup-YYYYMMDD --from-db cares-connects
+#
+# Needs repository secrets DATABASE_URL (libsql://…turso.io) and DATABASE_AUTH_TOKEN.
+name: Migrate live database
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cares-connects
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: cares-connects/.nvmrc
+          cache: npm
+          cache-dependency-path: cares-connects/package-lock.json
+      - run: npm ci
+      - name: What would change
+        run: npm run db:status
+      - name: Apply
+        run: npm run db:migrate
+      - name: Check
+        run: npm run db:status

@@ -71,7 +71,7 @@ export async function exportCsv(req: Request, res: Response): Promise<void> {
   const rows = await db
     .select()
     .from(resources)
-    .where(adminWhere(req.query as Record<string, unknown>))
+    .where(await adminWhere(req.query as Record<string, unknown>))
     .orderBy(asc(resources.name), asc(resources.id));
   const ids = rows.map((r) => r.id);
   const [cats, tagMap, areas] = await Promise.all([categoriesFor(ids), tagsFor(ids), countiesFor(ids)]);
