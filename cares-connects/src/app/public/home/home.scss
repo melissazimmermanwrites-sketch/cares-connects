@@ -85,14 +85,21 @@
   display: flex;
   gap: 8px;
 
-  span {
+  a {
     padding: 6px 14px;
     border-radius: 999px;
     background: #fff;
     color: var(--cc-navy);
     font-weight: 700;
     font-size: 14px;
+    text-decoration: none;
     box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--cc-navy);
+      color: #fff;
+    }
   }
 }
 
@@ -353,6 +360,23 @@
     h2 {
       color: #fff;
     }
+  }
+}
+
+// ---------- Counties ----------
+.counties {
+  .sub {
+    max-width: 720px;
+    margin: 12px 0 28px;
+  }
+
+  .cta h3 {
+    font-size: 30px;
+    margin: 0 0 12px;
+  }
+
+  .cta.navy h3 {
+    color: #fff;
   }
 }
 
