@@ -3,6 +3,7 @@ import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ANALYTICS_HOSTS, GA_MEASUREMENT_ID } from '../public/site-content';
+import { REPORTABLE_NEEDS } from '../../shared/reportable-needs';
 
 type Gtag = (...args: unknown[]) => void;
 
@@ -15,6 +16,22 @@ type Gtag = (...args: unknown[]) => void;
 export function analyticsPath(url: string): string {
   const path = url.split(/[?#]/)[0] || '/';
   return path.startsWith('/') ? path : `/${path}`;
+}
+
+/**
+ * The path as Google may see it. Page addresses on this site can name a sensitive need
+ * (/category/domestic-violence-ipv) or a listing that implies one (a confidential safehouse), and
+ * Google ties page views to a visitor ID. So:
+ * - categories outside REPORTABLE_NEEDS become /category/other (same for county pages),
+ * - every listing page becomes /resource.
+ */
+export function reportedPath(path: string): string {
+  const category = /^\/category\/([^/]+)\/?$/.exec(path);
+  if (category) return REPORTABLE_NEEDS.has(category[1]) ? path : '/category/other';
+  const countyCategory = /^(\/ca-[a-z0-9-]+-county)\/([^/]+)\/?$/.exec(path);
+  if (countyCategory) return REPORTABLE_NEEDS.has(countyCategory[2]) ? path : `${countyCategory[1]}/other`;
+  if (path === '/resource' || path.startsWith('/resource/')) return '/resource';
+  return path;
 }
 
 /** Admin pages are staff-only and aren't counted. */
@@ -53,11 +70,12 @@ export class SiteAnalytics {
       this.gtag = gtag;
 
       const origin = win.location.origin;
-      const path = analyticsPath(win.location.pathname);
+      const path = reportedPath(analyticsPath(win.location.pathname));
       gtag('js', new Date());
       gtag('config', GA_MEASUREMENT_ID, {
         send_page_view: false,
         page_location: origin + path,
+        page_title: 'CARES Connects',
       });
 
       const script = this.document.createElement('script');
@@ -77,8 +95,12 @@ export class SiteAnalytics {
 
   private pageView(origin: string, path: string): void {
     if (!this.gtag || path === this.lastPath || !isTrackedPath(path)) return;
-    const params: Record<string, string> = { page_location: origin + path, page_title: this.document.title };
-    if (this.lastPath) params['page_referrer'] = origin + this.lastPath;
+    const reported = reportedPath(path);
+    // A page title names the need too ("Domestic Violence / IPV"), so generalized pages get a
+    // generic one.
+    const title = reported === path ? this.document.title : 'CARES Connects';
+    const params: Record<string, string> = { page_location: origin + reported, page_title: title };
+    if (this.lastPath) params['page_referrer'] = origin + reportedPath(this.lastPath);
     this.lastPath = path;
     this.gtag('event', 'page_view', params);
   }
