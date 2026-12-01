@@ -1,3 +1,4 @@
+import { parseSearch } from '../shared/search-query';
 import { and, asc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from './db/client';
 import { categories, counties, resourceCategories, resourceCounties, resources, resourceTags, tags } from './db/schema';
@@ -82,16 +83,38 @@ export function ftsPhrase(term: string): string {
 }
 
 /**
- * Matches name, text fields, address, or any tag. Uses the full-text index when it's there,
- * which reads a handful of index rows instead of every listing and every tag.
+ * Matches listings whose name, text fields, address or tags contain every term. Uses the
+ * full-text index for terms of 3+ characters, which reads a handful of index rows instead of
+ * every listing and every tag. Terms come from parseSearch() in shared/search-query.ts.
  */
+export async function termsFilter(terms: string[]): Promise<SQL | undefined> {
+  if (!terms.length) return undefined;
+  const indexed = await hasSearchIndex();
+  return and(
+    ...terms.map((t) =>
+      [...t].length >= MIN_INDEXED_SEARCH && indexed
+        ? sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(t)})`
+        : scanFilter(t),
+    ),
+  );
+}
+
+/** Listings matching at least one term: the fallback when no listing matches them all. */
+export async function anyTermFilter(terms: string[]): Promise<SQL | undefined> {
+  if (!terms.length) return undefined;
+  const indexed = await hasSearchIndex();
+  return or(
+    ...terms.map((t) =>
+      [...t].length >= MIN_INDEXED_SEARCH && indexed
+        ? sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(t)})`
+        : scanFilter(t),
+    ),
+  );
+}
+
+/** Admin search: every word must match, places are ordinary words. */
 export async function searchFilter(q: string): Promise<SQL | undefined> {
-  const term = q.trim();
-  if (!term) return undefined;
-  if ([...term].length >= MIN_INDEXED_SEARCH && (await hasSearchIndex())) {
-    return sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(term)})`;
-  }
-  return scanFilter(term);
+  return termsFilter(parseSearch(q, { places: false }).terms);
 }
 
 /** The original search: reads every listing (and its tags). Kept for short terms and as a fallback. */
