@@ -8,7 +8,7 @@ export interface CountyHub {
   name: string;
   /** Page address. */
   path: string;
-  /** Main cities, used in the page title and lead because people search by city. */
+  /** Every incorporated city, most-searched first: the first three go in the page title. */
   cities: string[];
   /** The other hub, linked at the bottom of the page. */
   other: string;
@@ -26,7 +26,7 @@ export const COUNTY_HUBS: CountyHub[] = [
     slug: 'sacramento',
     name: 'Sacramento',
     path: '/ca-sacramento-county',
-    cities: ['Sacramento', 'Elk Grove', 'Citrus Heights', 'Folsom', 'Rancho Cordova'],
+    cities: ['Sacramento', 'Elk Grove', 'Citrus Heights', 'Folsom', 'Rancho Cordova', 'Galt', 'Isleton'],
     other: 'placer',
   },
 ];

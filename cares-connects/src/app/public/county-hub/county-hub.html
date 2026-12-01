@@ -13,9 +13,9 @@
         <h1 class="cc-heading">Find help in {{ h.name }} County.</h1>
         <p class="lead">
           @if (data(); as d) {
-            {{ d.total }} verified programs across {{ d.categories.length }} categories, serving {{ cityList() }}.
+            {{ d.total }} verified programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
           } @else {
-            Verified local programs serving {{ cityList() }}.
+            Verified local programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
           }
         </p>
         <a routerLink="/find" [queryParams]="{ county: h.slug }" class="cc-btn orange">

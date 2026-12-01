@@ -58,11 +58,8 @@ export class CountyHub {
     })),
   );
 
-  /** "Roseville, Rocklin, Lincoln, Auburn, Loomis and Colfax". */
-  readonly cityList = computed(() => {
-    const cities = this.hub()?.cities ?? [];
-    return cities.length > 1 ? `${cities.slice(0, -1).join(', ')} and ${cities.at(-1)}` : (cities[0] ?? '');
-  });
+  /** "Roseville, Rocklin, Lincoln, Auburn, Loomis, Colfax" (the template adds ", and the rest of ..."). */
+  readonly cityList = computed(() => (this.hub()?.cities ?? []).join(', '));
 
   readonly resourceLink = resourceLink;
 
