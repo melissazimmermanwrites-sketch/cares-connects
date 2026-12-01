@@ -4,7 +4,7 @@
  * from the site, kept in the admin archive, restorable).
  *
  *  1. CalFresh: drop the leftover spreadsheet wording "Listed in this Financial tab".
- *  2. Archive the "Immigration Legal Services Providers (summary row)" note.
+ *  2. (Immigration summary row moved to fixes-2026-12-01d, approved and run separately.)
  *  3. (A Community For Peace moved to fixes-2026-12-01b, approved and run separately.)
  *  4. (Duplicate merges moved to fixes-2026-12-01c, approved and run separately.)
  *  5. Remove the Food category from listings that aren't food help (their other categories stay):
@@ -27,7 +27,6 @@ const today = new Date();
 /** Each listing by its exact full name; ids differ between copies of the database. */
 const NAMES = {
   calfresh: "CalFresh (administered by Placer County HHSA and Sacramento County DHA)",
-  summaryRow: "Immigration Legal Services Providers (summary row: see Undocumented Resources tab)",
   herHealth: "Her Health First (Black Mothers United)",
   norcal: "NorCal Resist",
   missionOaks: "Mission Oaks Recreation and Park District (Adult and Senior Programs)",
@@ -39,7 +38,7 @@ const CALFRESH_OLD =
   'Listed in this Financial tab as a core income support for household budgets: applying for CalFresh alongside cash aid often frees cash for rent and utilities.';
 const CALFRESH_NEW = 'Applying for CalFresh alongside cash aid often frees cash for rent and utilities.';
 
-const ARCHIVE_ONLY: Key[] = ['summaryRow'];
+const ARCHIVE_ONLY: Key[] = []; // summary row moved to fixes-2026-12-01d (approved and run separately)
 const MERGES: [Key, Key, string[]][] = []; // moved to fixes-2026-12-01c (approved and run separately)
 const REMOVE_FOOD_KEYS: Key[] = ['herHealth', 'norcal', 'missionOaks', 'mutualAssistance'];
 
