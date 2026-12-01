@@ -11,15 +11,15 @@
   }
   <div class="actions">
     @if (tel(); as href) {
-      <a mat-flat-button [href]="href"><mat-icon>call</mat-icon><span class="visually-hidden">Call {{ resource().name }} at </span>{{ resource().phone }}</a>
+      <a mat-flat-button [href]="href" (click)="track('call')"><mat-icon>call</mat-icon><span class="visually-hidden">Call {{ resource().name }} at </span>{{ resource().phone }}</a>
     } @else if (resource().phone) {
       <span class="muted">{{ resource().phone }}</span>
     }
     @if (resource().website) {
-      <a mat-stroked-button [href]="resource().website" target="_blank" rel="noopener"><mat-icon>language</mat-icon>Website<span class="visually-hidden"> for {{ resource().name }} (opens in a new tab)</span></a>
+      <a mat-stroked-button [href]="resource().website" target="_blank" rel="noopener" (click)="track('website')"><mat-icon>language</mat-icon>Website<span class="visually-hidden"> for {{ resource().name }} (opens in a new tab)</span></a>
     }
     @if (map(); as href) {
-      <a mat-stroked-button [href]="href" target="_blank" rel="noopener"><mat-icon>directions</mat-icon>Directions<span class="visually-hidden"> to {{ resource().name }} (opens in a new tab)</span></a>
+      <a mat-stroked-button [href]="href" target="_blank" rel="noopener" (click)="track('directions')"><mat-icon>directions</mat-icon>Directions<span class="visually-hidden"> to {{ resource().name }} (opens in a new tab)</span></a>
     }
     <a mat-button [routerLink]="link()">View listing<span class="visually-hidden"> for {{ resource().name }}</span></a>
   </div>

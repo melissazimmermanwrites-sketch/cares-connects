@@ -46,6 +46,11 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/messages/messages').then((m) => m.Messages),
       },
       {
+        path: 'needs',
+        title: 'Needs and gaps · CARES Admin',
+        loadComponent: () => import('./admin/needs/needs').then((m) => m.Needs),
+      },
+      {
         path: 'posts',
         title: 'Blog · CARES Admin',
         loadComponent: () => import('./admin/posts/post-list/post-list').then((m) => m.PostList),

@@ -48,6 +48,8 @@ import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
 import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
 import { countTerms, parseSearch, signalScore } from '../shared/search-query';
+import type { SearchMatch } from '../shared/api-types';
+import { logAction, logSearch, needsCsv, needsReport } from './search-log';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
@@ -348,8 +350,8 @@ api.get(
         return {
           r,
           tags: tagMap.get(r.id) ?? [],
-          hits: countTerms(text, terms),
-          nameHits: countTerms(r.name, terms),
+          hits: countTerms(text, terms, parsed.loose),
+          nameHits: countTerms(r.name, terms, parsed.loose),
           crisisLine: slugs.includes('crisis-help-lines'),
           inNeed: slugs.some((slug) => needs.includes(slug)),
           signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
@@ -358,19 +360,24 @@ api.get(
     };
 
     // 1. Listings with every word ("diapers" finds every listing that mentions diapers).
-    let found = terms.length || !needs.length ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length) : [];
+    type Found = Awaited<ReturnType<typeof fetch>>[number] & { match: SearchMatch };
+    let found: Found[] =
+      terms.length || !needs.length
+        ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length).map((f) => ({ ...f, match: 'words' as const }))
+        : [];
     // 2. When the words alone find little, add listings in the categories the wording points to
     //    ("i am hungry" → Food, "my husband hits me" → Domestic Violence and crisis lines).
     //    A plain word that already finds plenty ("diapers") isn't padded with a whole category.
     if (needs.length && (found.length < FEW_WORD_MATCHES || parsed.crisis)) {
       const seen = new Set(found.map((f) => f.r.id));
-      found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id))];
+      const kind: SearchMatch = parsed.situation ? 'need' : 'related';
+      found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id)).map((f) => ({ ...f, match: kind }))];
     }
     // 3. Still nothing: show the listings that match the most words instead of nothing.
     if (!found.length && terms.length > 1) {
       const partial = (await fetch(await anyTermFilter(terms))).filter((f) => f.hits > 0);
       const best = Math.max(0, ...partial.map((f) => f.hits));
-      found = partial.filter((f) => f.hits === best);
+      found = partial.filter((f) => f.hits === best).map((f) => ({ ...f, match: 'partial' as const }));
     }
     // Order by relevance: the listing's name matching the search counts most ("Roseville Home
     // Start"), then words matched, then signs it's the core service for the need ("nowhere to
@@ -387,7 +394,7 @@ api.get(
     const ids = found.map((f) => f.r.id);
     const [cats, areas] = await Promise.all([categoriesFor(ids), countiesFor(ids)]);
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(found.map((f) => toPublic(f.r, cats.get(f.r.id) ?? [], f.tags, areas.get(f.r.id) ?? [])));
+    res.json(found.map((f) => ({ ...toPublic(f.r, cats.get(f.r.id) ?? [], f.tags, areas.get(f.r.id) ?? []), match: f.match })));
   }),
 );
 
@@ -516,6 +523,44 @@ api.get(
 );
 
 // Admin ---------------------------------------------------------------------
+
+// Anonymous search records (off unless SEARCH_LOGGING=on). See src/server/search-log.ts.
+const slug = z.string().trim().max(80).regex(/^[a-z0-9-]*$/);
+api.post(
+  '/events/search',
+  handle(async (req, res) => {
+    const body = parse(
+      z.object({
+        q: z.string().max(500).nullable(),
+        county: slug.nullable(),
+        category: slug.nullable(),
+        topCategories: z.array(slug).max(10),
+        resultCount: z.number().int().min(0).max(100000),
+        matchedCount: z.number().int().min(0).max(100000),
+        priorNeeds: z.array(slug).max(50),
+        source: z.enum(['search', 'chat', 'category']),
+      }),
+      req.body,
+    );
+    res.json((await logSearch(body)) ?? { id: null, needs: [] });
+  }),
+);
+
+api.post(
+  '/events/action',
+  handle(async (req, res) => {
+    const body = parse(
+      z.object({
+        eventId: z.number().int().positive(),
+        action: z.enum(['call', 'website', 'directions', 'view']),
+        resourceId: z.number().int().positive().nullable(),
+      }),
+      req.body,
+    );
+    await logAction(body.eventId, body.action, body.resourceId);
+    res.status(204).end();
+  }),
+);
 
 const admin = Router();
 admin.use((req, res, next) => {
@@ -771,6 +816,26 @@ admin.get(
       .orderBy(asc(tags.name))
       .limit(20);
     res.json(rows.map((r) => r.name));
+  }),
+);
+
+admin.get(
+  '/needs',
+  handle(async (req, res) => {
+    const days = Math.min(Math.max(Math.trunc(Number(req.query['days'])) || 30, 1), 366);
+    res.json(await needsReport(days));
+  }),
+);
+
+admin.get(
+  '/needs.csv',
+  handle(async (req, res) => {
+    const days = Math.min(Math.max(Math.trunc(Number(req.query['days'])) || 30, 1), 366);
+    const report = await needsReport(days);
+    res
+      .type('text/csv')
+      .set('Content-Disposition', `attachment; filename="cares-needs-${report.from}-to-${report.to}.csv"`)
+      .send(needsCsv(report));
   }),
 );
 
