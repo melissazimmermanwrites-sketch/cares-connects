@@ -37,17 +37,6 @@ export class ResourceDetail {
     const err = this.resource.error();
     return err instanceof HttpErrorResponse && err.error && typeof err.error === 'object' ? (err.error as GoneListing) : { error: 'Not found' };
   });
-  /** Where to send someone instead: the listing's categories, in its county when it had one. */
-  readonly alternatives = computed(() => {
-    const g = this.gone().gone;
-    if (!g) return [];
-    const county = g.counties.length === 1 ? g.counties[0] : undefined;
-    return g.categories.slice(0, 3).map((c) => ({
-      label: county ? `${c.name} in ${county.name} County` : c.name,
-      path: `/category/${c.slug}`,
-      query: county ? { county: county.slug } : {},
-    }));
-  });
   /** County hub pages for the counties the listing served. */
   readonly hubs = computed(() => (this.gone().gone?.counties ?? []).flatMap((c) => countyHub(c.slug) ?? []));
   readonly area = computed(() => {
