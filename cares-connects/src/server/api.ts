@@ -46,9 +46,9 @@ import type {
 import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
-import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
+import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, mergedTarget, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
 import { countTerms, normalizeSearch, parseSearch, signalScore } from '../shared/search-query';
-import type { SearchMatch } from '../shared/api-types';
+import type { GoneListing, SearchMatch } from '../shared/api-types';
 import { logAction, logSearch, needsCsv, needsReport } from './search-log';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
@@ -445,11 +445,20 @@ api.get(
   '/resources/:id',
   handle(async (req, res) => {
     const id = idParam(req);
-    const [r] = await db
-      .select()
-      .from(resources)
-      .where(and(eq(resources.id, id), eq(resources.isActive, true)));
-    if (!r) throw new HttpError(404, 'Resource not found');
+    const [r] = await db.select().from(resources).where(eq(resources.id, id));
+    if (!r?.isActive) {
+      // A listing that's gone: say where it went if it was merged, and otherwise what kind of help
+      // it was, so its page can point to similar listings instead of a dead end.
+      const body: GoneListing = { error: 'Resource not found' };
+      if (r) {
+        const [cats, areas, movedTo] = await Promise.all([categoriesFor([id]), countiesFor([id]), mergedTarget(id)]);
+        body.gone = { name: r.name, categories: cats.get(id) ?? [], counties: areas.get(id) ?? [] };
+        if (movedTo) body.movedTo = movedTo;
+      }
+      res.set('Cache-Control', 'public, max-age=60');
+      res.status(404).json(body);
+      return;
+    }
     const [cats, tagMap, areas] = await Promise.all([categoriesFor([id]), tagsFor([id]), countiesFor([id])]);
     res.set('Cache-Control', 'public, max-age=60');
     res.json(toPublic(r, cats.get(id) ?? [], tagMap.get(id) ?? [], areas.get(id) ?? []));

@@ -68,6 +68,11 @@ export const resources = sqliteTable(
     duplicateGroup: text('duplicate_group'),
     /** Archived listings are hidden from the public site but kept for history. */
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    /**
+     * Set when this listing was archived as a duplicate of another: its old address then
+     * redirects (301) to the listing that was kept. Ignored while this listing is active.
+     */
+    mergedInto: integer('merged_into'),
     /** Serves all of California, regardless of the counties linked below. */
     statewide: integer('statewide', { mode: 'boolean' }).notNull().default(false),
     /** IRS employer ID, set when the listing came from (or was matched to) IRS discovery. */

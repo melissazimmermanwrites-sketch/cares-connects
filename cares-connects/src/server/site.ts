@@ -5,7 +5,8 @@ import { db } from './db/client';
 import { categories, resources } from './db/schema';
 import { livePostsForSitemap, mediaRouter } from './blog/routes';
 import { shouldNoindex } from './robots';
-import { resourceParam } from '../shared/slug';
+import { resourceIdFromParam, resourceParam } from '../shared/slug';
+import { mergedTarget } from './queries';
 import { COUNTY_HUBS } from '../shared/county-hubs';
 
 /** Public origin for sitemap links. Set SITE_URL in production if the domain changes. */
@@ -41,6 +42,24 @@ export const siteFiles = Router();
 siteFiles.use(mediaRouter);
 
 siteFiles.use(legacyRedirects);
+
+/**
+ * A listing archived as a duplicate sends its old address to the listing that was kept (301), so
+ * links and search results carry over. Other archived listings render a 404 page that points to
+ * similar help (see resource-detail).
+ */
+siteFiles.get('/resource/:param', async (req, res, next) => {
+  try {
+    const id = resourceIdFromParam(req.params['param'] ?? '');
+    if (!Number.isFinite(id)) return next();
+    const target = await mergedTarget(id);
+    if (!target) return next();
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.redirect(301, `/resource/${resourceParam(target)}`);
+  } catch (err) {
+    next(err);
+  }
+});
 
 siteFiles.get('/robots.txt', (_req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600');
