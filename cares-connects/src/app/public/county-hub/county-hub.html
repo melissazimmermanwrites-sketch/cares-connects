@@ -1,0 +1,113 @@
+@if (hub(); as h) {
+  <nav class="crumbs wrap" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">{{ h.name }} County</span>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="cc-rainbow"></span>
+        <h1 class="cc-heading">Find help in {{ h.name }} County.</h1>
+        <p class="lead">
+          @if (data(); as d) {
+            {{ d.total }} verified programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
+          } @else {
+            Verified local programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
+          }
+        </p>
+        <ul class="checks">
+          <li><mat-icon inline aria-hidden="true">check_circle</mat-icon>Free to use</li>
+          <li><mat-icon inline aria-hidden="true">check_circle</mat-icon>No account needed</li>
+        </ul>
+      </div>
+
+      <aside class="first-call" aria-labelledby="first-call-title">
+        <span class="eyebrow">Not sure where to start?</span>
+        <h2 id="first-call-title" class="cc-heading">Search {{ h.name }} County</h2>
+        <p>Tell us what you need and we'll show verified programs that serve {{ h.name }} County.</p>
+        <form class="hub-search" action="/find" method="get" role="search" (submit)="search($event, h.slug, q.value)">
+          <input type="hidden" name="county" [value]="h.slug" />
+          <label class="visually-hidden" for="hub-q">What do you need help with?</label>
+          <input #q id="hub-q" name="q" type="search" placeholder="e.g. food, rent help, a ride" />
+          <button type="submit" class="cc-btn orange small">Search <mat-icon inline>arrow_forward</mat-icon></button>
+        </form>
+        <a routerLink="/find" [queryParams]="{ county: h.slug }" class="more">Or browse every {{ h.name }} County program</a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Crisis lines -->
+  <div class="cc-rainbow-strip"></div>
+  <section class="crisis" aria-labelledby="crisis-title">
+    <div class="wrap">
+      <h2 id="crisis-title" class="cc-heading crisis-title">Immediate crisis help</h2>
+      <ul class="crisis-grid">
+        <li>
+          <a href="tel:911" class="crisis-card urgent">
+            <span class="num">911</span>
+            <span class="what">Emergency, or someone is in danger right now</span>
+          </a>
+        </li>
+        <li>
+          <a href="tel:988" class="crisis-card">
+            <span class="num">988</span>
+            <span class="what">Suicide &amp; Crisis Lifeline: call or text, free, 24/7</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="section gray">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="cc-rainbow"></span>
+          <h2 class="cc-heading big">Help in {{ h.name }} County, by need</h2>
+          <p class="sub">Choose a category to see programs that serve {{ h.name }} County.</p>
+        </div>
+      </div>
+
+      @if (summary.isLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading categories" />
+      }
+      <ul class="cat-grid">
+        @for (c of tiles(); track c.slug) {
+          <li>
+            <a class="cat-card" [routerLink]="['/category', c.slug]" [queryParams]="{ county: h.slug }">
+              <span class="cat-icon" [class]="'cat-icon c-' + c.color"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon></span>
+              <h3>{{ c.name }}</h3>
+              <span class="count">{{ c.resourceCount }} {{ c.resourceCount === 1 ? 'program' : 'programs' }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Other county + partner call to action -->
+  <section class="section">
+    <div class="wrap cta-grid">
+      @if (other(); as o) {
+        <div class="cta sky">
+          <h2 class="cc-heading">Looking for help in {{ o.name }} County?</h2>
+          <p>See verified programs serving {{ o.cities.slice(0, 3).join(', ') }} and the rest of {{ o.name }} County.</p>
+          <a [routerLink]="o.path" class="cc-btn orange small">{{ o.name }} County programs</a>
+        </div>
+      }
+      <div class="cta navy">
+        <h2 class="cc-heading">Run a program in {{ h.name }} County?</h2>
+        <p>Add your nonprofit or public agency so residents can find you. We review each submission before it goes live.</p>
+        <a routerLink="/list-your-organization" class="cc-btn yellow small">List your organization</a>
+      </div>
+    </div>
+    <p class="wrap disclaimer">
+      CARES Connects shares program information to point you in the right direction. Contact programs to confirm hours,
+      costs and eligibility.
+    </p>
+  </section>
+}

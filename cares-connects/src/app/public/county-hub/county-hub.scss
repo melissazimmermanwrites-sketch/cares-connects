@@ -1,0 +1,367 @@
+// Matches the home page (home.scss): same widths, type, cards and calls to action.
+:host {
+  display: block;
+  color: var(--cc-ink);
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.section {
+  padding: 80px 0;
+
+  &.gray {
+    background: var(--cc-gray-band);
+  }
+}
+
+.big {
+  font-size: clamp(28px, 3.6vw, 40px);
+}
+
+// ---------- Breadcrumb ----------
+.crumbs {
+  display: flex;
+  gap: 8px;
+  padding-top: 24px;
+  font-size: 14px;
+  color: #4b5a6b;
+
+  a {
+    color: var(--cc-blue-text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+// ---------- Hero ----------
+.hero {
+  padding: 32px 0 64px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 48px;
+}
+
+.hero-copy {
+  h1 {
+    font-size: clamp(40px, 5.4vw, 66px);
+    margin: 0 0 20px;
+  }
+
+  .lead {
+    font-size: 19px;
+    max-width: 520px;
+    margin: 0 0 28px;
+  }
+}
+
+.checks {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+
+  mat-icon {
+    color: var(--cc-navy);
+    margin-right: 8px;
+    vertical-align: -3px;
+  }
+}
+
+// The search box sits where the home page has its map.
+.first-call {
+  padding: 36px;
+  border-radius: 24px;
+  background: var(--cc-navy-deep);
+  color: #fff;
+  box-shadow: 0 18px 40px -12px rgb(13 59 102 / 35%);
+
+  .eyebrow {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cc-sky);
+  }
+
+  h2 {
+    color: #fff;
+    font-size: 40px;
+    margin: 8px 0 12px;
+  }
+
+  p {
+    margin: 0 0 24px;
+    font-size: 17px;
+  }
+
+  .hub-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+
+    input[type='search'] {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 16px;
+      color: var(--cc-navy-deep);
+      background: #fff;
+    }
+
+    input[type='search']:focus-visible {
+      outline: 3px solid var(--cc-sky);
+      outline-offset: 2px;
+    }
+
+    button {
+      flex: none;
+      border: 0;
+      cursor: pointer;
+    }
+  }
+
+  .more {
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .first-call .hub-search {
+    flex-direction: column;
+  }
+}
+
+// ---------- Crisis lines ----------
+.crisis {
+  padding: 32px 0;
+}
+
+.crisis-title {
+  font-size: 24px;
+  margin: 0 0 16px;
+}
+
+.crisis-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.crisis-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 18px 22px;
+  border: 1px solid #e3e8ef;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--cc-ink);
+  text-decoration: none;
+
+  .num {
+    font-family: var(--cc-heading-font);
+    font-weight: 800;
+    font-size: 30px;
+    color: var(--cc-navy);
+  }
+
+  .what {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  &.urgent .num {
+    color: var(--cc-orange-text);
+  }
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: 0 14px 30px -14px rgb(13 59 102 / 35%);
+  }
+}
+
+// ---------- Categories (same cards as the home page) ----------
+.section-head {
+  margin-bottom: 36px;
+
+  .sub {
+    font-size: 19px;
+    margin: 12px 0 0;
+  }
+}
+
+.cat-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+}
+
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 24px 22px;
+  border: 1px solid #e3e8ef;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--cc-ink);
+  text-decoration: none;
+  transition:
+    box-shadow 150ms,
+    transform 150ms;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -14px rgb(13 59 102 / 35%);
+  }
+
+  h3 {
+    font-family: var(--cc-heading-font);
+    font-size: 17px;
+    font-weight: 700;
+    margin: 18px 0 12px;
+  }
+
+  .count {
+    margin-top: auto;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cc-blue-text);
+  }
+}
+
+.cat-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+
+  &.c-navy { background: var(--cc-navy-deep); }
+  &.c-blue { background: var(--cc-blue); }
+  &.c-sky { background: var(--cc-sky); color: var(--cc-navy); }
+  &.c-green { background: var(--cc-green); color: var(--cc-navy); }
+  &.c-yellow { background: var(--cc-yellow); color: var(--cc-navy); }
+  &.c-orange { background: var(--cc-orange); color: var(--cc-navy); }
+}
+
+// ---------- Calls to action ----------
+.cta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.cta {
+  padding: 44px;
+  border-radius: 24px;
+
+  h2 {
+    font-size: 28px;
+    margin: 0 0 12px;
+  }
+
+  p {
+    margin: 0 0 24px;
+  }
+
+  &.sky {
+    background: var(--cc-sky);
+    color: var(--cc-navy);
+  }
+
+  &.navy {
+    background: var(--cc-navy-deep);
+    color: #fff;
+
+    h2 {
+      color: #fff;
+    }
+  }
+}
+
+.disclaimer {
+  margin-top: 48px;
+  font-size: 14px;
+}
+
+// ---------- Smaller screens ----------
+@media (max-width: 1024px) {
+  .cat-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .hero-grid,
+  .cta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crisis-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cta,
+  .first-call {
+    padding: 32px 24px;
+  }
+}
+
+// Phones keep two columns with smaller cards: 30+ categories in one column is a very long scroll.
+@media (max-width: 480px) {
+  .cat-grid {
+    gap: 10px;
+  }
+
+  .cat-card {
+    padding: 16px 14px;
+
+    h3 {
+      font-size: 15px;
+      margin: 12px 0 8px;
+    }
+  }
+
+  .cat-icon {
+    width: 40px;
+    height: 40px;
+  }
+}

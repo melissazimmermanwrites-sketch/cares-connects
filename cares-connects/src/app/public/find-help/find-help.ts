@@ -13,7 +13,7 @@ import { CountyFilter } from '../county-filter';
 import { ResourceCard } from '../resource-card/resource-card';
 
 /** Icons for the original categories; new ones fall back to a generic icon. */
-const CATEGORY_ICONS: Record<string, string> = {
+export const CATEGORY_ICONS: Record<string, string> = {
   'shelter-and-housing': 'home',
   'domestic-violence-ipv': 'shield_person',
   'crisis-help-lines': 'support_agent',

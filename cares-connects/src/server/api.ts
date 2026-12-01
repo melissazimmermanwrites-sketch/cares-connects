@@ -37,6 +37,7 @@ import type {
   CategoryRef,
   CategorySummary,
   CountyRef,
+  CountyHubSummary,
   CountySummary,
   Page,
   PublicResource,
@@ -173,6 +174,29 @@ async function countySummaries(): Promise<CountySummary[]> {
     })
     .from(counties)
     .orderBy(asc(counties.name));
+}
+
+async function countyHubSummary(slug: string): Promise<CountyHubSummary | null> {
+  const [county] = await db.select({ id: counties.id, slug: counties.slug, name: counties.name }).from(counties).where(eq(counties.slug, slug));
+  if (!county) return null;
+  const serves = sql`(r.statewide = 1 or exists (select 1 from ${resourceCounties} rcy where rcy.resource_id = r.id and rcy.county_id = ${county.id}))`;
+  const [{ total }] = await db.all<{ total: number }>(
+    sql`select count(*) as total from ${resources} r where r.is_active = 1 and ${serves}`,
+  );
+  const rows = await db.all<{ id: number; slug: string; name: string; description: string | null; sortOrder: number; resourceCount: number }>(
+    sql`select c.id, c.slug, c.name, c.description, c.sort_order as sortOrder, count(*) as resourceCount
+        from ${categories} c
+        join ${resourceCategories} rc on rc.category_id = c.id
+        join ${resources} r on r.id = rc.resource_id
+        where r.is_active = 1 and ${serves}
+        group by c.id
+        order by resourceCount desc, c.name asc`,
+  );
+  return {
+    county,
+    total: Number(total),
+    categories: rows.map((r) => ({ ...r, resourceCount: Number(r.resourceCount) })),
+  };
 }
 
 async function replaceLinks(
@@ -368,6 +392,18 @@ api.get(
     const q = String(req.query['q'] ?? '').slice(0, 100);
     res.set('Cache-Control', 'public, max-age=3600');
     res.json(await locate(q));
+  }),
+);
+
+/** A county hub page: listing total + categories with their counts in that county, largest first. */
+api.get(
+  '/counties/:slug/summary',
+  handle(async (req, res) => {
+    const slug = String(req.params['slug']);
+    res.set('Cache-Control', 'public, max-age=300');
+    const summary = await cached(`county-summary-${slug}`, FACET_CACHE_MS, () => countyHubSummary(slug));
+    if (!summary) throw new HttpError(404, 'County not found');
+    res.json(summary);
   }),
 );
 
