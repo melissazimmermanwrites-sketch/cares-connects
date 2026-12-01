@@ -181,7 +181,7 @@ async function countyHubSummary(slug: string): Promise<CountyHubSummary | null> 
   if (!county) return null;
   const serves = sql`(r.statewide = 1 or exists (select 1 from ${resourceCounties} rcy where rcy.resource_id = r.id and rcy.county_id = ${county.id}))`;
   const [{ total }] = await db.all<{ total: number }>(
-    sql`select count(*) as total from ${resources} r where r.is_active = 1 and ${serves}`,
+    sql`select count(*) as total from ${resources} r where r.is_active = 1 and r.verification_status = 'verified' and ${serves}`,
   );
   const rows = await db.all<{ id: number; slug: string; name: string; description: string | null; sortOrder: number; resourceCount: number }>(
     sql`select c.id, c.slug, c.name, c.description, c.sort_order as sortOrder, count(*) as resourceCount

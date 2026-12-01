@@ -37,7 +37,7 @@ export interface CategorySummary {
   resourceCount: number;
 }
 
-/** What a county hub page shows: the county's live listing total and its categories, largest first. */
+/** What a county hub page shows: how many of the county's live listings are verified, and its categories, largest first. */
 export interface CountyHubSummary {
   county: CountyRef;
   /** Live listings that serve the county, statewide ones included. */

@@ -13,9 +13,9 @@
         <h1 class="cc-heading">Find help in {{ h.name }} County.</h1>
         <p class="lead">
           @if (data(); as d) {
-            {{ d.total }} verified programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
+            {{ d.total }} verified programs for housing, food, health care, crisis support and more. Serving {{ cityList() }}, and the rest of {{ h.name }} County.
           } @else {
-            Verified local programs serving {{ cityList() }}, and the rest of {{ h.name }} County.
+            Verified programs for housing, food, health care, crisis support and more. Serving {{ cityList() }}, and the rest of {{ h.name }} County.
           }
         </p>
         <ul class="checks">
@@ -26,15 +26,11 @@
 
       <aside class="first-call" aria-labelledby="first-call-title">
         <span class="eyebrow">Not sure where to start?</span>
-        <h2 id="first-call-title" class="cc-heading">Search {{ h.name }} County</h2>
-        <p>Tell us what you need and we'll show verified programs that serve {{ h.name }} County.</p>
-        <form class="hub-search" action="/find" method="get" role="search" (submit)="search($event, h.slug, q.value)">
-          <input type="hidden" name="county" [value]="h.slug" />
-          <label class="visually-hidden" for="hub-q">What do you need help with?</label>
-          <input #q id="hub-q" name="q" type="search" placeholder="e.g. food, rent help, a ride" />
-          <button type="submit" class="cc-btn orange small">Search <mat-icon inline>arrow_forward</mat-icon></button>
-        </form>
-        <a routerLink="/find" [queryParams]="{ county: h.slug }" class="more">Or browse every {{ h.name }} County program</a>
+        <h2 id="first-call-title" class="cc-heading">Start with what you need</h2>
+        <p>Choose a category below to see who can help and how to reach them.</p>
+        <a [href]="h.path + '#needs'" (click)="scrollToNeeds($event)" class="cc-btn orange small">
+          Browse by need <mat-icon inline>arrow_downward</mat-icon>
+        </a>
       </aside>
     </div>
   </section>
@@ -62,7 +58,7 @@
   </section>
 
   <!-- Categories -->
-  <section class="section gray">
+  <section id="needs" class="section gray">
     <div class="wrap">
       <div class="section-head">
         <div>
