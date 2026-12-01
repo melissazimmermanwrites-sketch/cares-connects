@@ -5,10 +5,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
-import { Seo } from '../../core/seo';
+import { breadcrumbJsonLd, Seo } from '../../core/seo';
 import { serviceAreaLabel } from '../../../shared/api-types';
 import { resourceIdFromParam, resourceParam } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
+import { SITE_URL } from '../site-content';
 
 @Component({
   selector: 'app-resource-detail',
@@ -52,13 +53,29 @@ export class ResourceDetail {
         type: 'article',
         jsonLd: {
           '@context': 'https://schema.org',
-          '@type': 'Organization',
-          name: r.name,
-          url: r.website ?? undefined,
-          telephone: r.phone ?? undefined,
-          address: r.address ?? undefined,
-          description: r.mission ?? undefined,
-          areaServed: r.statewide ? 'California' : r.counties.map((c) => `${c.name} County, California`),
+          '@graph': [
+            {
+              '@type': 'Organization',
+              name: r.name,
+              url: r.website ?? undefined,
+              telephone: r.phone ?? undefined,
+              address: r.address ?? undefined,
+              description: r.mission ?? undefined,
+              areaServed: r.statewide ? 'California' : r.counties.map((c) => `${c.name} County, California`),
+            },
+            {
+              '@type': 'WebPage',
+              url: `${SITE_URL}/resource/${resourceParam(r)}`,
+              name: r.name,
+              // When the listing was last verified (or, failing that, last changed): a freshness signal.
+              dateModified: (r.verifiedAt ?? r.updatedAt).slice(0, 10),
+            },
+            breadcrumbJsonLd([
+              { name: 'Home', path: '/' },
+              ...(r.categories[0] ? [{ name: r.categories[0].name, path: `/category/${r.categories[0].slug}` }] : []),
+              { name: r.name, path: `/resource/${resourceParam(r)}` },
+            ]),
+          ],
         },
       });
     });
