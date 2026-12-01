@@ -69,8 +69,8 @@ export class ResourceDetail {
         // page itself points people to similar help.
         if (this.response) this.response.status = 404;
         this.seo.update({
-          title: 'Listing no longer available · CARES Connects',
-          description: 'This listing has been removed from the CARES Connects directory.',
+          title: 'Listing no longer in our directory · CARES Connects',
+          description: 'This listing is no longer in the CARES Connects directory.',
           path: '/resources',
           noindex: true,
         });
