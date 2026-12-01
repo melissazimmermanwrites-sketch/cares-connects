@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { SearchLog } from '../../core/search-log';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -32,7 +33,15 @@ export class CategoryPage {
     stream: ({ params }) => this.api.resources(params),
   });
 
+  private readonly searchLog = inject(SearchLog);
+
   constructor() {
+    // Anonymous record of a category browse for the Needs and gaps dashboard (off until enabled).
+    effect(() => {
+      if (!this.resources.hasValue()) return;
+      const results = this.resources.value() ?? [];
+      void this.searchLog.logSearch({ q: null, county: this.county() || null, category: this.slug(), results, source: 'category' });
+    });
     effect(() => {
       const c = this.category();
       if (!c) return;

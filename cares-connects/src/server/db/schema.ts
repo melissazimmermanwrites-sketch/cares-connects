@@ -361,3 +361,51 @@ export type Discovery = typeof discoveries.$inferSelect;
 export type Admin = typeof admins.$inferSelect;
 export type Resource = typeof resources.$inferSelect;
 export type NewResource = typeof resources.$inferInsert;
+
+/**
+ * One anonymous search (or category browse). No person, IP, cookie or visitor ID: each row stands
+ * alone. Phone numbers, emails and street addresses are removed from `query` before saving.
+ * Written only when SEARCH_LOGGING is on (see src/server/search-log.ts).
+ */
+export const searchEvents = sqliteTable(
+  'search_events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    /** Pacific-time date, YYYY-MM-DD, for daily counts. */
+    day: text('day').notNull(),
+    /** What was typed, cleaned. Null for a category browse. */
+    query: text('query'),
+    /** County slug the results were for, if any. */
+    county: text('county'),
+    /** Category slugs the search matched, most relevant first (JSON). */
+    needs: text('needs', { mode: 'json' }).$type<string[]>().notNull(),
+    resultCount: integer('result_count').notNull(),
+    /** Results that truly matched (every word, or the need the wording points to); closest-match
+     *  fallbacks don't count. 0 means the search found nothing real. */
+    matchedCount: integer('matched_count').notNull(),
+    /** Same need already searched earlier in this visit (the browser tells us; it keeps no ID). */
+    repeatInVisit: integer('repeat_in_visit', { mode: 'boolean' }).notNull().default(false),
+    source: text('source', { enum: ['search', 'chat', 'category'] }).notNull(),
+  },
+  (t) => [index('search_events_day_idx').on(t.day), index('search_events_county_idx').on(t.county)],
+);
+
+/** Something someone did with a result of a logged search. */
+export const searchActions = sqliteTable(
+  'search_actions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    eventId: integer('event_id')
+      .notNull()
+      .references(() => searchEvents.id, { onDelete: 'cascade' }),
+    action: text('action', { enum: ['call', 'website', 'directions', 'view'] }).notNull(),
+    resourceId: integer('resource_id').references(() => resources.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index('search_actions_event_idx').on(t.eventId)],
+);

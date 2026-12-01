@@ -75,14 +75,21 @@ const FILLER = new Set(
 const NOT_OURS = ['west sacramento'];
 
 export interface ParsedSearch {
-  /** Word stems that must each appear at the start of a word somewhere in the listing. */
+  /** Word stems that must each appear somewhere in the listing, with an ordinary word ending. */
   terms: string[];
+  /** Stems cut from a longer word ("hous" from "housing"), which may also end in "e" ("house"). */
+  loose?: string[];
   /** County slug when the search names a place we serve. */
   county?: string;
   /** Categories the wording points to ("i am hungry" → food), from the chat's phrase list. */
   needs?: string[];
   /** Crisis wording: crisis lines go first. */
   crisis?: CrisisKind;
+  /**
+   * The search describes a situation ("i am hungry", "nowhere to sleep") rather than naming a
+   * thing ("dentist"). Category listings count as real matches only for these.
+   */
+  situation?: boolean;
 }
 
 /** The chat's everyday phrases, normalized the same way as searches, longest first. */
@@ -92,17 +99,32 @@ const PHRASES: [string, string][] = Object.entries(CHAT_PHRASES as Record<string
   .sort((a, b) => b[0].length - a[0].length);
 
 /** Categories implied by the wording, including crisis wording the phrase list doesn't cover. */
-export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind } {
+export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind; situation?: boolean } {
   const padded = ` ${normalizeSearch(text)} `;
   const needs = new Set<string>();
+  let situation = false;
   for (const [phrase, need] of PHRASES) {
-    if (padded.includes(` ${phrase} `)) needs.add(need);
+    if (padded.includes(` ${phrase} `)) {
+      needs.add(need);
+      // A matched phrase of several words that aren't all words of a thing ("i am hungry",
+      // "nowhere to sleep") describes a situation; "food bank" or "dentist" names a thing.
+      if (phrase.split(' ').filter((w) => FILLER.has(w) || SITUATION_WORDS.has(w)).length > 0) situation = true;
+    }
   }
   const crisis = crisisKind(text) ?? undefined;
   if (crisis === 'self-harm') needs.add('suicide-prevention').add('crisis-help-lines');
   if (crisis === 'violence') needs.add('domestic-violence-ipv').add('crisis-help-lines');
-  return crisis ? { needs: [...needs], crisis } : { needs: [...needs] };
+  if (crisis) situation = true;
+  const result: { needs: string[]; crisis?: CrisisKind; situation?: boolean } = { needs: [...needs] };
+  if (crisis) result.crisis = crisis;
+  if (situation) result.situation = true;
+  return result;
 }
+
+/** Words that describe a person's situation rather than a service ("hungry", "evicted", "nowhere"). */
+const SITUATION_WORDS = new Set(
+  'hungry starving nowhere homeless evicted evicting eviction kicked lost cant afford scared afraid struggling sleeping sleep broke alone'.split(' '),
+);
 
 export function normalizeSearch(text: string): string {
   return text
@@ -142,11 +164,14 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
     }
   }
   const result: ParsedSearch = { terms: wordsOf(text) };
+  const loose = looseOf(text);
+  if (loose.length) result.loose = loose;
   if (county) result.county = county;
   if (options.places !== false) {
-    const { needs, crisis } = needsFor(input);
+    const { needs, crisis, situation } = needsFor(input);
     if (needs.length) result.needs = needs;
     if (crisis) result.crisis = crisis;
+    if (situation) result.situation = true;
   }
   return result;
 }
@@ -156,17 +181,41 @@ function wordsOf(text: string): string[] {
   return [...new Set(words.map(stem))];
 }
 
-/** True when every term starts a word somewhere in the text, so "rent" finds "rental" but not "parent". */
-export function matchesAllTerms(text: string, terms: string[]): boolean {
-  if (!terms.length) return true;
-  const haystack = ` ${normalizeSearch(text)}`;
-  return terms.every((t) => haystack.includes(` ${t}`));
+function looseOf(text: string): string[] {
+  const words = text.split(' ').filter((w) => w && !FILLER.has(w));
+  return [...new Set(words.filter((w) => stem(w) !== w).map(stem))];
 }
 
-/** How many terms start a word in the text. */
-export function countTerms(text: string, terms: string[]): number {
-  const haystack = ` ${normalizeSearch(text)}`;
-  return terms.filter((t) => haystack.includes(` ${t}`)).length;
+/**
+ * Endings a matched word may add to a search stem: "diaper" → "diapers", "rent" → "rental",
+ * "evict" → "eviction", "pantr" → "pantry". Not any letters at all, so "car" doesn't match "care".
+ */
+const ENDINGS = new Set(['', 's', 'es', 'ed', 'ing', 'ings', 'er', 'ers', 'al', 'als', 'ion', 'ions', 'ation', 'ations', 'y', 'ies', 'ly', 'ment', 'ments', 'ful']);
+const LOOSE_ENDINGS = new Set([...ENDINGS, 'e']);
+
+/** The words of a text, normalized, for matching. */
+function wordList(text: string): string[] {
+  return normalizeSearch(text).split(' ').filter(Boolean);
+}
+
+function termMatches(words: string[], term: string, loose: ReadonlySet<string>): boolean {
+  const endings = loose.has(term) ? LOOSE_ENDINGS : ENDINGS;
+  return words.some((w) => w.startsWith(term) && endings.has(w.slice(term.length)));
+}
+
+/** True when every term matches a word in the text: "rent" finds "rental" but not "parent" or "current". */
+export function matchesAllTerms(text: string, terms: string[], loose: readonly string[] = []): boolean {
+  if (!terms.length) return true;
+  const words = wordList(text);
+  const looseSet = new Set(loose);
+  return terms.every((t) => termMatches(words, t, looseSet));
+}
+
+/** How many terms match a word in the text. */
+export function countTerms(text: string, terms: string[], loose: readonly string[] = []): number {
+  const words = wordList(text);
+  const looseSet = new Set(loose);
+  return terms.filter((t) => termMatches(words, t, looseSet)).length;
 }
 
 /**

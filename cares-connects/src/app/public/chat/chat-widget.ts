@@ -7,6 +7,7 @@ import { Api } from '../../core/api';
 import { mapsUrl, telHref } from '../contact-links';
 import { type CountyRef, type PublicResource, serviceAreaLabel } from '../../../shared/api-types';
 import { ChatAnalytics, modelOutcome, reportableNeed } from './chat-analytics';
+import { SearchLog } from '../../core/search-log';
 import { resourceLink } from '../../../shared/slug';
 import { Brain } from './brain';
 import { FOLLOW_UPS, type FollowUpOption, GENERIC_FOLLOW_UP, isCrisis, parseBrain, parseYesNo } from './chat-flows';
@@ -55,6 +56,7 @@ export class ChatWidget {
   private readonly api = inject(Api);
   private readonly brain = inject(Brain);
   private readonly analytics = inject(ChatAnalytics);
+  private readonly searchLog = inject(SearchLog);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
@@ -254,6 +256,7 @@ export class ChatWidget {
     this.typing.set(false);
     this.step = 'done';
     this.analytics.track('chat_results', { label: items.length ? 'found' : 'none', value: items.length });
+    void this.searchLog.logSearch({ q: q ?? null, county: this.county.slug, category: this.need, results: items, source: 'chat' });
     const name = this.categoryName().get(this.need) ?? 'help';
     if (!items.length) {
       return this.say(

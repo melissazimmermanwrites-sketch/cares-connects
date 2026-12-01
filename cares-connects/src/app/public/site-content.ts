@@ -11,6 +11,11 @@ export const ZTAS_SITE_ID = null as string | null;
 export const GA_MEASUREMENT_ID = 'G-6X94QC0PLG' as string | null;
 /** Where usage is counted, so development and local testing don't skew the numbers. */
 export const ANALYTICS_HOSTS = ['caresconnects.org', 'www.caresconnects.org'];
+/**
+ * Anonymous search records for the Needs and gaps dashboard. Keep false until the privacy policy
+ * describes them and search quality is signed off; the server also needs SEARCH_LOGGING=on.
+ */
+export const SEARCH_LOGGING = false;
 
 export const LINKS = {
   instagram: 'https://instagram.com/cares_connects',

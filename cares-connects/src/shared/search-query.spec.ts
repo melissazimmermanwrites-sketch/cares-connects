@@ -45,6 +45,19 @@ describe('matchesAllTerms', () => {
     expect(matchesAllTerms('Free diapers', ['diaper', 'formula'])).toBe(false);
   });
 
+  it('allows ordinary word endings only', () => {
+    expect(matchesAllTerms('Help for caregivers', ['car'])).toBe(false);
+    expect(matchesAllTerms('Free car repairs', ['car', 'repair'])).toBe(true);
+    expect(matchesAllTerms('Eviction defense', ['evict'])).toBe(true);
+    expect(matchesAllTerms('Food pantry', ['pantr'])).toBe(true);
+    expect(matchesAllTerms('Current residents', ['rent'])).toBe(false);
+  });
+
+  it('lets a stem cut from a longer word end in e', () => {
+    expect(matchesAllTerms('Affordable house', ['hous'], ['hous'])).toBe(true);
+    expect(matchesAllTerms('Affordable house', ['hous'])).toBe(false);
+  });
+
   it('ignores apostrophes and punctuation', () => {
     expect(matchesAllTerms("Women's shelter", ['women'])).toBe(true);
   });
@@ -60,6 +73,7 @@ describe('needsFor', () => {
     expect(needsFor('my husband hits me')).toEqual({
       needs: ['domestic-violence-ipv', 'crisis-help-lines'],
       crisis: 'violence',
+      situation: true,
     });
   });
 
@@ -67,6 +81,14 @@ describe('needsFor', () => {
     const r = needsFor('i want to die');
     expect(r.crisis).toBe('self-harm');
     expect(r.needs).toEqual(expect.arrayContaining(['suicide-prevention', 'crisis-help-lines']));
+  });
+
+  it('tells a described situation from a named thing', () => {
+    expect(needsFor('i am hungry').situation).toBe(true);
+    expect(needsFor('i have nowhere to sleep').situation).toBe(true);
+    expect(needsFor('my husband hits me').situation).toBe(true);
+    expect(needsFor('dentist').situation).toBeUndefined();
+    expect(needsFor('food bank').situation).toBeUndefined();
   });
 
   it('finds nothing in a plain search for a thing', () => {

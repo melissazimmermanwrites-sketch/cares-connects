@@ -1,5 +1,6 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { SearchLog } from '../../core/search-log';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -79,7 +80,16 @@ export class FindHelp {
   });
   readonly searching = computed(() => !!(this.q() ?? '').trim());
 
+  private readonly searchLog = inject(SearchLog);
+
   constructor() {
+    // Anonymous search record for the Needs and gaps dashboard (off until SEARCH_LOGGING is on).
+    effect(() => {
+      const results = this.results.hasValue() ? this.results.value() : null;
+      const q = (this.q() ?? '').trim();
+      if (!results || !q) return;
+      void this.searchLog.logSearch({ q, county: this.county() || null, category: null, results, source: 'search' });
+    });
     inject(Seo).update({
       title: 'Find help · CARES Connects',
       description:

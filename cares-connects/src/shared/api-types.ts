@@ -78,8 +78,19 @@ export interface ResourceInput {
 }
 
 /** What the public site shows. Contact person/email and internal fields are left out. */
+/**
+ * How a search result matched: 'words' has every word searched; 'need' is in the category a
+ * described situation points to ("i am hungry" → Food); 'related' is in the category a named
+ * thing belongs to ("dentist" → Medical), shown to help but not proof the thing is offered;
+ * 'partial' is a closest match shown because nothing matched fully. Only 'words' and 'need'
+ * count as finding help in the Needs and gaps dashboard.
+ */
+export type SearchMatch = 'words' | 'need' | 'related' | 'partial';
+
 export interface PublicResource {
   id: number;
+  /** Set on search results only. */
+  match?: SearchMatch;
   name: string;
   statewide: boolean;
   counties: CountyRef[];

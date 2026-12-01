@@ -28,6 +28,7 @@ import type {
 } from '../../shared/submissions';
 import type { ContactInput, ContactMessageRow, ContactStatus, ContactSummary } from '../../shared/contact';
 import type { AdminPost, AdminPostRow, BlogCategory, PostInput, PostSummary, PublicPost } from '../../shared/blog';
+import type { NeedsReport } from '../../shared/needs-report';
 
 /** Turns an API error into a sentence safe to show the user. */
 export function errorMessage(err: unknown): string {
@@ -142,6 +143,9 @@ export class Api {
   }
   sendContactMessage(input: ContactInput) {
     return this.http.post<{ ok: boolean }>('/api/contact', input);
+  }
+  needsReport(days: number) {
+    return this.http.get<NeedsReport>('/api/admin/needs', { params: toParams({ days }) });
   }
   contactSummary() {
     return this.http.get<ContactSummary>('/api/admin/messages/summary');
