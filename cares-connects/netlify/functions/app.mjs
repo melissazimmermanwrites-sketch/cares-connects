@@ -14,6 +14,15 @@ import serverless from 'serverless-http';
 
 const SERVER = 'dist/cares-connects/server/server.mjs';
 
+/**
+ * Pull-request previews get their own address (deploy-preview-32--caresconnects.netlify.app), which
+ * Angular's host check would refuse. Netlify only routes this site's own addresses to this function,
+ * so allowing *.netlify.app here admits nothing else. Must be set before the server module loads,
+ * since Angular reads NG_ALLOWED_HOSTS once at startup. The live site (Cloudflare) is unaffected.
+ */
+const hosts = (process.env.NG_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+if (!hosts.includes('*.netlify.app')) process.env.NG_ALLOWED_HOSTS = [...hosts, '*.netlify.app'].join(',');
+
 let ready;
 function load() {
   ready ??= (async () => {
