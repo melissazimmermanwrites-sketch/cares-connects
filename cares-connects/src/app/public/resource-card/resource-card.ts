@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { SearchLog } from '../../core/search-log';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -14,6 +15,12 @@ import { mapsUrl, telHref } from '../contact-links';
 })
 export class ResourceCard {
   readonly resource = input.required<PublicResource>();
+  private readonly searchLog = inject(SearchLog);
+
+  /** Counts a call, website or directions tap toward the search that showed this result. */
+  track(action: 'call' | 'website' | 'directions'): void {
+    this.searchLog.trackAction(action, this.resource().id);
+  }
   readonly link = computed(() => resourceLink(this.resource()));
   readonly area = computed(() => serviceAreaLabel(this.resource()));
 

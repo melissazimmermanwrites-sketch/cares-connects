@@ -46,8 +46,10 @@ import type {
 import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
-import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
-import { countTerms, parseSearch, signalScore } from '../shared/search-query';
+import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, mergedTarget, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
+import { countTerms, normalizeSearch, parseSearch, signalScore } from '../shared/search-query';
+import type { GoneListing, SearchMatch } from '../shared/api-types';
+import { logAction, logSearch, needsCsv, needsReport } from './search-log';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
@@ -305,6 +307,13 @@ api.get(
   }),
 );
 
+/** Whether a listing's text names one of the towns typed in the search, as whole words. */
+function inTown(text: string, towns: string[] | undefined): boolean {
+  if (!towns?.length) return false;
+  const t = ` ${normalizeSearch(text)} `;
+  return towns.some((town) => t.includes(` ${town} `));
+}
+
 /** Below this many word matches, a search also shows the categories its wording points to. */
 const FEW_WORD_MATCHES = 5;
 
@@ -348,37 +357,44 @@ api.get(
         return {
           r,
           tags: tagMap.get(r.id) ?? [],
-          hits: countTerms(text, terms),
-          nameHits: countTerms(r.name, terms),
+          hits: countTerms(text, terms, parsed.loose),
+          nameHits: countTerms(r.name, terms, parsed.loose),
           crisisLine: slugs.includes('crisis-help-lines'),
           inNeed: slugs.some((slug) => needs.includes(slug)),
           signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
+          inTown: inTown(text, parsed.towns),
         };
       });
     };
 
     // 1. Listings with every word ("diapers" finds every listing that mentions diapers).
-    let found = terms.length || !needs.length ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length) : [];
+    type Found = Awaited<ReturnType<typeof fetch>>[number] & { match: SearchMatch };
+    let found: Found[] =
+      terms.length || !needs.length
+        ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length).map((f) => ({ ...f, match: 'words' as const }))
+        : [];
     // 2. When the words alone find little, add listings in the categories the wording points to
     //    ("i am hungry" → Food, "my husband hits me" → Domestic Violence and crisis lines).
     //    A plain word that already finds plenty ("diapers") isn't padded with a whole category.
     if (needs.length && (found.length < FEW_WORD_MATCHES || parsed.crisis)) {
       const seen = new Set(found.map((f) => f.r.id));
-      found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id))];
+      const kind: SearchMatch = parsed.situation ? 'need' : 'related';
+      found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id)).map((f) => ({ ...f, match: kind }))];
     }
     // 3. Still nothing: show the listings that match the most words instead of nothing.
     if (!found.length && terms.length > 1) {
       const partial = (await fetch(await anyTermFilter(terms))).filter((f) => f.hits > 0);
       const best = Math.max(0, ...partial.map((f) => f.hits));
-      found = partial.filter((f) => f.hits === best);
+      found = partial.filter((f) => f.hits === best).map((f) => ({ ...f, match: 'partial' as const }));
     }
     // Order by relevance: the listing's name matching the search counts most ("Roseville Home
     // Start"), then words matched, then signs it's the core service for the need ("nowhere to
     // sleep" → emergency shelters), then being in that category. Crisis wording lifts crisis
-    // lines. 211 stays last.
+    // lines. A town typed in the search ("food pantry loomis") lifts listings in that town above
+    // the rest of the county. 211 stays last.
     const is211 = (name: string) => /^211/.test(name);
     const score = (f: (typeof found)[number]) =>
-      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0);
+      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0);
     found.sort(
       (a, b) =>
         Number(is211(a.r.name)) - Number(is211(b.r.name)) || score(b) - score(a) || a.r.name.localeCompare(b.r.name),
@@ -387,7 +403,7 @@ api.get(
     const ids = found.map((f) => f.r.id);
     const [cats, areas] = await Promise.all([categoriesFor(ids), countiesFor(ids)]);
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(found.map((f) => toPublic(f.r, cats.get(f.r.id) ?? [], f.tags, areas.get(f.r.id) ?? [])));
+    res.json(found.map((f) => ({ ...toPublic(f.r, cats.get(f.r.id) ?? [], f.tags, areas.get(f.r.id) ?? []), match: f.match })));
   }),
 );
 
@@ -429,11 +445,20 @@ api.get(
   '/resources/:id',
   handle(async (req, res) => {
     const id = idParam(req);
-    const [r] = await db
-      .select()
-      .from(resources)
-      .where(and(eq(resources.id, id), eq(resources.isActive, true)));
-    if (!r) throw new HttpError(404, 'Resource not found');
+    const [r] = await db.select().from(resources).where(eq(resources.id, id));
+    if (!r?.isActive) {
+      // A listing that's gone: say where it went if it was merged, and otherwise what kind of help
+      // it was, so its page can point to similar listings instead of a dead end.
+      const body: GoneListing = { error: 'Resource not found' };
+      if (r) {
+        const [cats, areas, movedTo] = await Promise.all([categoriesFor([id]), countiesFor([id]), mergedTarget(id)]);
+        body.gone = { name: r.name, categories: cats.get(id) ?? [], counties: areas.get(id) ?? [] };
+        if (movedTo) body.movedTo = movedTo;
+      }
+      res.set('Cache-Control', 'public, max-age=60');
+      res.status(404).json(body);
+      return;
+    }
     const [cats, tagMap, areas] = await Promise.all([categoriesFor([id]), tagsFor([id]), countiesFor([id])]);
     res.set('Cache-Control', 'public, max-age=60');
     res.json(toPublic(r, cats.get(id) ?? [], tagMap.get(id) ?? [], areas.get(id) ?? []));
@@ -516,6 +541,44 @@ api.get(
 );
 
 // Admin ---------------------------------------------------------------------
+
+// Anonymous search records (off unless SEARCH_LOGGING=on). See src/server/search-log.ts.
+const slug = z.string().trim().max(80).regex(/^[a-z0-9-]*$/);
+api.post(
+  '/events/search',
+  handle(async (req, res) => {
+    const body = parse(
+      z.object({
+        q: z.string().max(500).nullable(),
+        county: slug.nullable(),
+        category: slug.nullable(),
+        topCategories: z.array(slug).max(10),
+        resultCount: z.number().int().min(0).max(100000),
+        matchedCount: z.number().int().min(0).max(100000),
+        priorNeeds: z.array(slug).max(50),
+        source: z.enum(['search', 'chat', 'category']),
+      }),
+      req.body,
+    );
+    res.json((await logSearch(body)) ?? { id: null, needs: [] });
+  }),
+);
+
+api.post(
+  '/events/action',
+  handle(async (req, res) => {
+    const body = parse(
+      z.object({
+        eventId: z.number().int().positive(),
+        action: z.enum(['call', 'website', 'directions', 'view']),
+        resourceId: z.number().int().positive().nullable(),
+      }),
+      req.body,
+    );
+    await logAction(body.eventId, body.action, body.resourceId);
+    res.status(204).end();
+  }),
+);
 
 const admin = Router();
 admin.use((req, res, next) => {
@@ -771,6 +834,26 @@ admin.get(
       .orderBy(asc(tags.name))
       .limit(20);
     res.json(rows.map((r) => r.name));
+  }),
+);
+
+admin.get(
+  '/needs',
+  handle(async (req, res) => {
+    const days = Math.min(Math.max(Math.trunc(Number(req.query['days'])) || 30, 1), 366);
+    res.json(await needsReport(days));
+  }),
+);
+
+admin.get(
+  '/needs.csv',
+  handle(async (req, res) => {
+    const days = Math.min(Math.max(Math.trunc(Number(req.query['days'])) || 30, 1), 366);
+    const report = await needsReport(days);
+    res
+      .type('text/csv')
+      .set('Content-Disposition', `attachment; filename="cares-needs-${report.from}-to-${report.to}.csv"`)
+      .send(needsCsv(report));
   }),
 );
 

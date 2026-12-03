@@ -1,0 +1,160 @@
+<div class="page">
+  <header class="head">
+    <h1>Needs and gaps</h1>
+    <p>
+      What people search for in each county, whether they find it, and where help exists but is thin. Every record is
+      anonymous: no name, IP address, cookie or visitor ID.
+    </p>
+  </header>
+
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Time period">
+      @for (d of ranges; track d) {
+        <button mat-button [class.on]="days() === d" (click)="setDays(d)">Last {{ d }} days</button>
+      }
+    </div>
+    <a mat-stroked-button [href]="csvHref()" download><mat-icon>download</mat-icon>Download CSV</a>
+  </div>
+
+  @if (report.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (data(); as d) {
+    @if (!d.totals.searches) {
+      <p class="empty">
+        No search records for {{ d.from }} to {{ d.to }}. Recording starts when search logging is turned on (it's off until
+        the privacy policy describes it).
+      </p>
+    } @else {
+      <section class="tiles" aria-label="Totals">
+        <div class="tile"><span class="n">{{ d.totals.visits | number }}</span><span>visits with a search</span></div>
+        <div class="tile"><span class="n">{{ d.totals.searches | number }}</span><span>searches</span></div>
+        <div class="tile">
+          <span class="n">{{ percent(d.totals.zeroResults, d.totals.searches) }}%</span><span>found no matching listing</span>
+        </div>
+        <div class="tile">
+          <span class="n">{{ percent(d.totals.withAction, d.totals.searches) }}%</span><span>called, visited a website or got directions</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>By search</h2>
+        <p class="note">
+          Each search, grouped by its words and county, with how many listings truly matched it (closest-match fallbacks don't
+          count). <strong>Not met:</strong> nothing matched. <strong>Thin:</strong> usually one or two listings, so one
+          program may be carrying the need alone.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Search</th>
+                <th>County</th>
+                <th>Coverage</th>
+                <th class="num">Visits</th>
+                <th class="num">Listings matched</th>
+                <th class="num">Acted on a result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of searchRows(); track r.county + r.query) {
+                <tr>
+                  <td>{{ r.query }}</td>
+                  <td>{{ countyName(r.county) }}</td>
+                  <td><span class="badge" [attr.data-coverage]="r.coverage">{{ r.coverage }}</span></td>
+                  <td class="num">{{ r.visits | number }}</td>
+                  <td class="num">{{ r.matched }}</td>
+                  <td class="num">{{ percent(r.withAction, r.searches) }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>By category</h2>
+        <p class="note">
+          The broad view. <strong>Not met:</strong> no verified provider in the county. <strong>Thin:</strong> one or two
+          providers and at least five visits per provider. Counts are visits (repeat searches in one visit count once), not
+          people.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>County</th>
+                <th>Need</th>
+                <th>Coverage</th>
+                <th class="num">Visits</th>
+                <th class="num">Providers</th>
+                <th class="num">Found nothing</th>
+                <th class="num">Acted on a result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.county + r.need) {
+                <tr>
+                  <td>{{ countyName(r.county) }}</td>
+                  <td>{{ r.needName }}</td>
+                  <td><span class="badge" [attr.data-coverage]="r.coverage">{{ r.coverage }}</span></td>
+                  <td class="num">
+                    <span class="meter" [style.width.%]="(r.visits / maxVisits()) * 100"></span>{{ r.visits | number }}
+                  </td>
+                  <td class="num">{{ r.providers }}</td>
+                  <td class="num">{{ percent(r.zeroResults, r.searches) }}%</td>
+                  <td class="num">{{ percent(r.withAction, r.searches) }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Searches that found nothing</h2>
+        @if (d.topZero.length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Search</th><th>County</th><th class="num">Times</th></tr>
+              </thead>
+              <tbody>
+                @for (z of d.topZero; track z.query + z.county) {
+                  <tr><td>{{ z.query }}</td><td>{{ countyName(z.county) }}</td><td class="num">{{ z.count }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="note">Every search in this period found something.</p>
+        }
+      </section>
+
+      <section>
+        <h2>Recent searches</h2>
+        <p class="note">Shown here for staff only. Read long, sentence-style searches before sharing any outside CARES.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Day</th><th>Search</th><th>County</th><th>Needs</th><th class="num">Listings matched</th><th>From</th></tr>
+            </thead>
+            <tbody>
+              @for (e of d.recent; track $index) {
+                <tr>
+                  <td>{{ e.day }}</td>
+                  <td>{{ e.query ?? '(browsed a category)' }}</td>
+                  <td>{{ countyName(e.county) }}</td>
+                  <td>{{ e.needs.join(', ') }}</td>
+                  <td class="num">{{ e.matchedCount }}</td>
+                  <td>{{ e.source }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</div>

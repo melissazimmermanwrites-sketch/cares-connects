@@ -1,12 +1,14 @@
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, input, RESPONSE_INIT } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
-import { serviceAreaLabel } from '../../../shared/api-types';
+import { type GoneListing, serviceAreaLabel } from '../../../shared/api-types';
+import { countyHub } from '../../../shared/county-hubs';
 import { resourceIdFromParam, resourceParam } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
 import { SITE_URL } from '../site-content';
@@ -20,6 +22,8 @@ import { SITE_URL } from '../site-content';
 export class ResourceDetail {
   private readonly api = inject(Api);
   private readonly seo = inject(Seo);
+  private readonly router = inject(Router);
+  private readonly response = inject(RESPONSE_INIT, { optional: true });
 
   readonly id = input.required<string>();
 
@@ -28,6 +32,13 @@ export class ResourceDetail {
   private readonly listing = computed(() => (this.resource.hasValue() ? this.resource.value() : undefined));
   readonly tel = computed(() => telHref(this.listing()?.phone ?? null));
   readonly map = computed(() => mapsUrl(this.listing()?.address ?? null));
+  /** What the API said about a listing that's no longer on the site. */
+  readonly gone = computed((): GoneListing => {
+    const err = this.resource.error();
+    return err instanceof HttpErrorResponse && err.error && typeof err.error === 'object' ? (err.error as GoneListing) : { error: 'Not found' };
+  });
+  /** County hub pages for the counties the listing served. */
+  readonly hubs = computed(() => (this.gone().gone?.counties ?? []).flatMap((c) => countyHub(c.slug) ?? []));
   readonly area = computed(() => {
     const r = this.listing();
     return r ? serviceAreaLabel(r) : '';
@@ -36,9 +47,19 @@ export class ResourceDetail {
   constructor() {
     effect(() => {
       if (this.resource.error()) {
+        // Merged into another listing: show that one. (The server already answers old addresses
+        // with a 301; this covers links followed inside the app.)
+        const moved = this.gone().movedTo;
+        if (moved) {
+          void this.router.navigate(['/resource', resourceParam(moved)], { replaceUrl: true });
+          return;
+        }
+        // A real 404 during server rendering, so search engines drop the old address, while the
+        // page itself points people to similar help.
+        if (this.response) this.response.status = 404;
         this.seo.update({
-          title: 'Listing not found · CARES Connects',
-          description: 'This listing may have been removed or merged with another listing.',
+          title: 'Listing no longer in our directory · CARES Connects',
+          description: 'This listing is no longer in the CARES Connects directory.',
           path: '/resources',
           noindex: true,
         });

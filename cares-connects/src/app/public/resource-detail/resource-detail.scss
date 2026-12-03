@@ -105,3 +105,16 @@
     grid-row: 1;
   }
 }
+
+.gone {
+  max-width: 40rem;
+  .gone-note {
+    margin-top: 1.5rem;
+  }
+  .gone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+}

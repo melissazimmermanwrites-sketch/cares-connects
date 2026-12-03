@@ -3,8 +3,24 @@
     <h1 class="visually-hidden">Loading listing…</h1>
     <mat-progress-bar mode="indeterminate" aria-label="Loading" />
   } @else if (resource.error()) {
-    <h1>Listing not found</h1>
-    <p>It may have been removed or merged with another listing. <a routerLink="/resources">See all listings</a>.</p>
+    @if (gone().movedTo; as moved) {
+      <p>This listing moved. <a [routerLink]="['/resource', moved.id]">Go to {{ moved.name }}</a>.</p>
+    } @else {
+      <section class="gone">
+        @if (gone().gone) {
+          <h1 class="cc-heading">This listing is no longer in our directory</h1>
+        } @else {
+          <h1 class="cc-heading">We couldn't find that listing</h1>
+        }
+        <div class="gone-actions">
+          <a mat-flat-button routerLink="/find"><mat-icon>search</mat-icon>Search for what you need</a>
+          @for (h of hubs(); track h.slug) {
+            <a mat-stroked-button [routerLink]="h.path">Back to {{ h.name }} County listings</a>
+          }
+        </div>
+        <p class="gone-note">Our directory is limited to verified listings. Organizations sometimes change or move their services. Try a search or browse your county's listings.</p>
+      </section>
+    }
   } @else if (resource.value(); as r) {
     <a routerLink="/resources" class="back"><mat-icon aria-hidden="true">arrow_back</mat-icon>All listings</a>
 

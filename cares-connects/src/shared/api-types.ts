@@ -78,8 +78,30 @@ export interface ResourceInput {
 }
 
 /** What the public site shows. Contact person/email and internal fields are left out. */
+/**
+ * How a search result matched: 'words' has every word searched; 'need' is in the category a
+ * described situation points to ("i am hungry" → Food); 'related' is in the category a named
+ * thing belongs to ("dentist" → Medical), shown to help but not proof the thing is offered;
+ * 'partial' is a closest match shown because nothing matched fully. Only 'words' and 'need'
+ * count as finding help in the Needs and gaps dashboard.
+ */
+/**
+ * The 404 body for a listing page that's no longer on the site. `gone` describes an archived
+ * listing (absent for an id that never existed) so the page can point to similar help;
+ * `movedTo` is set when it was merged into another listing, which the page then shows instead.
+ */
+export interface GoneListing {
+  error: string;
+  gone?: { name: string; categories: CategoryRef[]; counties: CountyRef[] };
+  movedTo?: { id: number; name: string };
+}
+
+export type SearchMatch = 'words' | 'need' | 'related' | 'partial';
+
 export interface PublicResource {
   id: number;
+  /** Set on search results only. */
+  match?: SearchMatch;
   name: string;
   statewide: boolean;
   counties: CountyRef[];
