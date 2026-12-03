@@ -96,6 +96,10 @@ export const routes: Routes = [
         loadComponent: () => import('./public/info/about').then((m) => m.About),
       },
       {
+        path: 'privacy',
+        loadComponent: () => import('./public/info/privacy').then((m) => m.Privacy),
+      },
+      {
         path: 'contact',
         loadComponent: () => import('./public/info/contact').then((m) => m.Contact),
       },

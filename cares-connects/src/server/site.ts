@@ -91,6 +91,7 @@ siteFiles.get('/sitemap.xml', async (_req, res, next) => {
       entry('/about', undefined, '0.5'),
       entry('/contact', undefined, '0.5'),
       entry('/donate', undefined, '0.5'),
+      entry('/privacy', undefined, '0.3'),
       ...COUNTY_HUBS.map((h) => entry(h.path, undefined, '0.9')),
       ...cats.map((c) => entry(`/category/${c.slug}`, c.updatedAt, '0.8')),
       ...live.map((r) => entry(`/resource/${resourceParam(r)}`, r.updatedAt, '0.6')),

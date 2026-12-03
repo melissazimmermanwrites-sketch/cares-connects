@@ -34,6 +34,18 @@ export function reportedPath(path: string): string {
   return path;
 }
 
+/**
+ * True when the browser asks not to be tracked (Do Not Track or Global Privacy Control). The
+ * privacy policy promises Google Analytics doesn't load for these visitors.
+ */
+export function prefersNoTracking(nav: Navigator | undefined): boolean {
+  if (!nav) return false;
+  const gpc = (nav as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+  const win = typeof window === 'undefined' ? undefined : (window as Window & { doNotTrack?: string });
+  const dnt = nav.doNotTrack === '1' || nav.doNotTrack === 'yes' || win?.doNotTrack === '1';
+  return gpc || dnt;
+}
+
 /** Admin pages are staff-only and aren't counted. */
 export function isTrackedPath(path: string): boolean {
   return path !== '/admin' && !path.startsWith('/admin/');
@@ -51,7 +63,8 @@ export class SiteAnalytics {
   private readonly enabled =
     isPlatformBrowser(inject(PLATFORM_ID)) &&
     !!GA_MEASUREMENT_ID &&
-    ANALYTICS_HOSTS.includes(this.document.defaultView?.location.hostname ?? '');
+    ANALYTICS_HOSTS.includes(this.document.defaultView?.location.hostname ?? '') &&
+    !prefersNoTracking(this.document.defaultView?.navigator);
 
   private gtag: Gtag | null = null;
   private lastPath: string | null = null;
