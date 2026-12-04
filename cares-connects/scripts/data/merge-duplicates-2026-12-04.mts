@@ -49,7 +49,6 @@ const PAIRS: { ids: [number, number]; name: RegExp; label: string }[] = [
   { ids: [192, 193], name: /kids\s?first/i, label: 'KidsFirst' },
   { ids: [200, 201], name: /latino/i, label: 'Latino Leadership Council' },
   { ids: [206, 207], name: /lighthouse/i, label: 'Lighthouse' },
-  { ids: [240, 241], name: /nami/i, label: 'NAMI Placer' },
   { ids: [307, 308], name: /pro youth/i, label: 'PRO Youth and Families' },
   { ids: [313, 314], name: /rebuilding/i, label: 'Rebuilding Together Sacramento' },
   { ids: [469, 470], name: /waking/i, label: 'Waking the Village' },
@@ -58,14 +57,30 @@ const PAIRS: { ids: [number, number]; name: RegExp; label: string }[] = [
   { ids: [217, 218], name: /lutheran/i, label: 'Lutheran Social Services' },
   { ids: [59, 60], name: /assistance league/i, label: 'Assistance League of Greater Placer' },
   { ids: [254, 255], name: /construction/i, label: 'Northern California Construction Training' },
-];
-const REVIEW: { ids: number[]; name: RegExp; label: string }[] = [
-  { ids: [380, 381, 383, 385], name: /john/i, label: "Saint John's" },
+  // Case-by-case groups Melissa approved on 2026-12-04.
+  { ids: [380, 381], name: /john/i, label: "Saint John's" },
   { ids: [173, 174], name: /hope/i, label: 'Hope Cooperative' },
   { ids: [416, 417], name: /vincent/i, label: 'SVdP Lincoln' },
 ];
-/** Pair label -> id to keep, when the automatic choice is wrong. Empty until Melissa says otherwise. */
-const KEEP: Record<string, number> = {};
+// Printed for review only. NAMI Placer #240/#241 is held until NAMI Connection is confirmed;
+// #382 and #468 turned up in Semrush's duplicate-title report and still need Melissa's yes.
+const REVIEW: { ids: number[]; name: RegExp; label: string }[] = [
+  { ids: [240, 241], name: /nami/i, label: 'NAMI Placer (held)' },
+  { ids: [381, 382, 383, 385], name: /john/i, label: "Saint John's #382" },
+  { ids: [468, 469], name: /waking/i, label: 'Waking the Village #468' },
+];
+/** Pair label -> id to keep, as Melissa approved on 2026-12-04. */
+const KEEP: Record<string, number> = {
+  KidsFirst: 193,
+  'Assistance League of Greater Placer': 59,
+  "Saint John's": 381,
+  'Hope Cooperative': 173,
+  'SVdP Lincoln': 416,
+};
+/** Public text added to a kept listing, approved with the merge. Appended once; skipped if already there. */
+const APPEND_SERVICES: Record<number, string> = {
+  416: 'Food pantry open Tuesday to Friday, 8am to noon.',
+};
 
 const FILL = ['phone', 'website', 'address', 'mission', 'services', 'notes', 'ein'] as const;
 const COMPARE = ['name', 'phone', 'website', 'address', 'mission', 'services', 'notes'] as const;
@@ -140,7 +155,14 @@ for (const p of PAIRS) {
   const rb = rank(b);
   const i = cmp(ra, rb);
   let keep = i === -1 || ra[i] > rb[i] ? a : b;
-  if (KEEP[p.label]) keep = KEEP[p.label] === a.id ? a : b;
+  if (KEEP[p.label]) {
+    if (KEEP[p.label] !== a.id && KEEP[p.label] !== b.id) {
+      console.log(`SKIP ${p.label}: KEEP #${KEEP[p.label]} is not in this pair\n`);
+      report.push({ label: p.label, ids: p.ids, skip: 'KEEP id not in pair' });
+      continue;
+    }
+    keep = KEEP[p.label] === a.id ? a : b;
+  }
   const archive = keep === a ? b : a;
   const why = KEEP[p.label]
     ? 'chosen by Melissa'
@@ -180,6 +202,11 @@ for (const p of PAIRS) {
     console.log(`  DIFFERS ${f}:`);
     console.log(`    kept:     ${String(keep[f]).replace(/\s+/g, ' ')}`);
     console.log(`    archived: ${String(archive[f]).replace(/\s+/g, ' ')}`);
+  }
+  const extra = APPEND_SERVICES[keep.id];
+  if (extra && !String(keep.services ?? '').includes(extra)) {
+    plan.fill.services = [keep.services, extra].filter(Boolean).join(' ');
+    console.log(`  SERVICES TEXT, approved addition:\n    before: ${keep.services}\n    after:  ${plan.fill.services}`);
   }
   console.log(`  public text identical: ${plan.identicalPublicText ? 'yes' : 'no'}\n`);
   report.push({
