@@ -1,0 +1,1 @@
+ALTER TABLE `resources` ADD `internal_notes` text;

@@ -64,7 +64,10 @@ export interface ResourceInput {
   address: string | null;
   mission: string | null;
   services: string | null;
+  /** Public "Good to know" text. */
   notes: string | null;
+  /** Staff only; never shown on the public site. */
+  internalNotes: string | null;
   contactPerson: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
