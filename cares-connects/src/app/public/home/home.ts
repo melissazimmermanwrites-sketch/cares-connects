@@ -10,6 +10,9 @@ import { resourceLink } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
 import { FEATURED_CATEGORIES, FEATURES, IMAGES, LINKS, STEPS } from '../site-content';
 
+/** Sacramento Food Bank & Family Services. */
+const HOME_EXAMPLE_ID = 356;
+
 /** Marketing home page, laid out like caresconnects.org. The searchable directory lives at /find. */
 @Component({
   selector: 'app-home',
@@ -44,12 +47,27 @@ export class Home {
     return FEATURED_CATEGORIES.map((f) => ({ ...f, count: counts.get(f.slug) ?? null }));
   });
 
-  /** A real, verified listing for the hero's "example result" card. */
+  /**
+   * The hero's "example result" card: a real, verified listing chosen on purpose (Dec 2026,
+   * Melissa). Sacramento Food Bank & Family Services covers the most-searched needs (food,
+   * diapers, CalFresh help), is widely known, and isn't faith-based, so the most visitors feel
+   * they're in the right place. If it's ever archived or unverified, the card falls back to a
+   * verified Sacramento food listing.
+   */
   readonly resourceLink = resourceLink;
-  readonly foodListings = rxResource({ stream: () => this.api.resources({ category: 'food', county: 'placer' }) });
+  readonly pinnedExample = rxResource({ stream: () => this.api.resource(HOME_EXAMPLE_ID) });
+  readonly foodListings = rxResource({ stream: () => this.api.resources({ category: 'food', county: 'sacramento' }) });
   readonly example = computed(() => {
+    const pinned = this.pinnedExample.value();
+    if (pinned?.verificationStatus === 'verified') return pinned;
+    if (this.pinnedExample.isLoading()) return null;
     const list = this.foodListings.value() ?? [];
-    return list.find((r) => r.verificationStatus === 'verified' && r.phone && r.address) ?? list[0] ?? null;
+    return list.find((r) => r.verificationStatus === 'verified' && r.phone && r.address) ?? null;
+  });
+  /** The category tag on the card: Food when the listing is in Food, otherwise its first category. */
+  readonly exampleTag = computed(() => {
+    const cats = this.example()?.categories ?? [];
+    return (cats.find((c) => c.slug === 'food') ?? cats[0])?.name ?? null;
   });
   readonly exampleTel = computed(() => telHref(this.example()?.phone ?? null));
   readonly exampleMap = computed(() => mapsUrl(this.example()?.address ?? null));
