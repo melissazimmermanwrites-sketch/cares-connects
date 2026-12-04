@@ -12,7 +12,11 @@ describe('renderMarkdown', () => {
   });
 
   it('shows raw HTML as text instead of running it', () => {
-    for (const source of ['<script>alert(1)</script>', 'Hi <img src=x onerror=alert(1)> there', '<iframe src="https://evil.example"></iframe>']) {
+    for (const source of [
+      '<script>alert(1)</script>',
+      'Hi <img src=x onerror=alert(1)> there',
+      '<iframe src="https://evil.example"></iframe>',
+    ]) {
       const html = renderMarkdown(source);
       expect(html, source).not.toMatch(/<(script|img|iframe)/);
       expect(html, source).toContain('&lt;');
@@ -20,7 +24,13 @@ describe('renderMarkdown', () => {
   });
 
   it('drops unsafe links but keeps their text', () => {
-    for (const href of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:x', 'java&#115;cript:alert(1)']) {
+    for (const href of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:x',
+      'java&#115;cript:alert(1)',
+    ]) {
       const html = renderMarkdown(`[click](${href})`);
       expect(html, href).not.toContain('<a');
       expect(html, href).toContain('click');
@@ -28,7 +38,9 @@ describe('renderMarkdown', () => {
   });
 
   it('keeps safe links, and opens outside ones in a new tab', () => {
-    expect(renderMarkdown('[a](https://example.org)')).toContain('<a href="https://example.org" target="_blank" rel="noopener">a</a>');
+    expect(renderMarkdown('[a](https://example.org)')).toContain(
+      '<a href="https://example.org" target="_blank" rel="noopener">a</a>',
+    );
     expect(renderMarkdown('[a](/find)')).toContain('<a href="/find">a</a>');
     expect(renderMarkdown('[a](mailto:hi@example.org)')).toContain('href="mailto:hi@example.org"');
     expect(renderMarkdown('[a](tel:988)')).toContain('href="tel:988"');
@@ -42,11 +54,14 @@ describe('renderMarkdown', () => {
     expect(image).not.toContain('" onerror');
   });
 
-  it('only allows uploaded or https images', () => {
-    expect(renderMarkdown('![cat](/media/abc)')).toContain('<img src="/media/abc" alt="cat"');
-    expect(renderMarkdown('![cat](https://example.org/a.png)')).toContain('<img src="https://example.org/a.png"');
-    for (const src of ['http://example.org/a.png', 'javascript:alert(1)', 'data:image/svg+xml,<svg onload=alert(1)>']) {
-      expect(renderMarkdown(`![cat](${src})`), src).not.toContain('<img');
+  it('shows no images, whatever the source', () => {
+    for (const src of [
+      '/media/abc',
+      'https://example.org/a.png',
+      'http://example.org/a.png',
+      'javascript:alert(1)',
+    ]) {
+      expect(renderMarkdown(`Before ![cat](${src}) after`), src).not.toContain('<img');
     }
   });
 });
@@ -55,9 +70,13 @@ describe('detectImageType', () => {
   const bytes = (...b: number[]) => new Uint8Array(b);
   it('goes by the file contents', () => {
     expect(detectImageType(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('image/jpeg');
-    expect(detectImageType(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))).toBe('image/png');
+    expect(detectImageType(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))).toBe(
+      'image/png',
+    );
     expect(detectImageType(bytes(0x47, 0x49, 0x46, 0x38, 0x39, 0x61))).toBe('image/gif');
-    expect(detectImageType(bytes(0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50))).toBe('image/webp');
+    expect(detectImageType(bytes(0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50))).toBe(
+      'image/webp',
+    );
   });
   it('rejects everything else, including SVG and HTML', () => {
     const text = (s: string) => new TextEncoder().encode(s);
@@ -69,7 +88,10 @@ describe('detectImageType', () => {
 
 describe('cleanCategories', () => {
   it('trims, drops blanks, and keeps the first spelling of a repeat', () => {
-    expect(cleanCategories([' Mental  Health ', '', 'mental health', 'Nonprofit', '  '])).toEqual(['Mental Health', 'Nonprofit']);
+    expect(cleanCategories([' Mental  Health ', '', 'mental health', 'Nonprofit', '  '])).toEqual([
+      'Mental Health',
+      'Nonprofit',
+    ]);
   });
 });
 

@@ -21,7 +21,10 @@ export class BlogPost {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
 
   readonly slug = input.required<string>();
-  readonly post = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.post(params) });
+  readonly post = rxResource({
+    params: () => this.slug(),
+    stream: ({ params }) => this.api.post(params),
+  });
   /** value() throws while the resource is in its error state, so check first. */
   readonly loaded = computed(() => (this.post.hasValue() ? this.post.value() : undefined));
 
@@ -45,14 +48,12 @@ export class BlogPost {
         description: p.description,
         path: `/blog/${p.slug}`,
         type: 'article',
-        image: p.coverImage ?? undefined,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
           headline: p.title,
           description: p.description,
           datePublished: p.publishedAt,
-          image: p.coverImage ? SITE_URL + p.coverImage : undefined,
           author: { '@type': 'Organization', name: p.author ?? 'CARES Connects' },
           mainEntityOfPage: `${SITE_URL}/blog/${p.slug}`,
         },

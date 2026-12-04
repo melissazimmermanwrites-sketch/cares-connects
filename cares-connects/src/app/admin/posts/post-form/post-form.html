@@ -33,23 +33,15 @@
               @for (a of actions; track a.action) {
                 <button mat-icon-button type="button" [attr.aria-label]="a.label" [title]="a.label" (click)="format(a.action)"><mat-icon>{{ a.icon }}</mat-icon></button>
               }
-              <label class="icon-upload" title="Insert image">
-                <span class="visually-hidden">Insert image</span>
-                <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" (change)="insertImage($event)" />
-                <mat-icon aria-hidden="true">image</mat-icon>
-              </label>
               <span class="spacer"></span>
               <div class="tabs">
                 <button mat-button type="button" [class.on]="tab() === 'write'" (click)="tab.set('write')">Write</button>
                 <button mat-button type="button" [class.on]="tab() === 'preview'" (click)="tab.set('preview')">Preview</button>
               </div>
             </div>
-            @if (uploading()) {
-              <mat-progress-bar mode="indeterminate" aria-label="Uploading image" />
-            }
             <div class="panes" [class.show-preview]="tab() === 'preview'">
               <textarea #bodyInput class="body" formControlName="body" aria-label="Post text, in Markdown"
-                        placeholder="Write your post here. Use the buttons above for headings, links and images."></textarea>
+                        placeholder="Write your post here. Use the buttons above for headings and links."></textarea>
               <div class="prose preview" aria-label="Preview" [innerHTML]="previewHtml()"></div>
             </div>
           </section>
@@ -63,11 +55,11 @@
             }
             <div class="publish-actions">
               @if (status() === 'published') {
-                <button mat-flat-button type="button" [disabled]="saving() || uploading()" (click)="save('published')">Save changes</button>
-                <button mat-stroked-button type="button" [disabled]="saving() || uploading()" (click)="save('draft')">Unpublish</button>
+                <button mat-flat-button type="button" [disabled]="saving()" (click)="save('published')">Save changes</button>
+                <button mat-stroked-button type="button" [disabled]="saving()" (click)="save('draft')">Unpublish</button>
               } @else {
-                <button mat-flat-button type="button" [disabled]="saving() || uploading()" (click)="save('published')">Publish</button>
-                <button mat-stroked-button type="button" [disabled]="saving() || uploading()" (click)="save('draft')">Save draft</button>
+                <button mat-flat-button type="button" [disabled]="saving()" (click)="save('published')">Publish</button>
+                <button mat-stroked-button type="button" [disabled]="saving()" (click)="save('draft')">Save draft</button>
               }
             </div>
             <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
@@ -107,25 +99,6 @@
             </mat-form-field>
           </section>
 
-          <section class="card" aria-labelledby="cover-title">
-            <h2 id="cover-title">Cover image</h2>
-            @if (form.controls.coverImage.value; as cover) {
-              <img class="cover" [src]="cover" alt="" />
-              <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
-                <mat-label>Describe the image</mat-label>
-                <input matInput formControlName="coverAlt" maxlength="300" />
-                <mat-hint>For people using screen readers.</mat-hint>
-              </mat-form-field>
-              <button mat-button type="button" (click)="removeCover()">Remove image</button>
-            } @else {
-              <label class="upload">
-                <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" (change)="uploadCover($event)" />
-                <mat-icon aria-hidden="true">upload</mat-icon>
-                Choose an image
-              </label>
-              <p class="muted hint">JPEG, PNG, GIF or WebP, up to 3 MB.</p>
-            }
-          </section>
         </aside>
       </div>
     </form>

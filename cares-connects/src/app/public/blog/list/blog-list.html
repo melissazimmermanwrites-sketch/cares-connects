@@ -51,11 +51,10 @@
     <div class="list">
       @for (post of result.items; track post.slug) {
         <article class="card">
-          @if (post.coverImage) {
-            <a class="cover" [routerLink]="['/blog', post.slug]" tabindex="-1" aria-hidden="true">
-              <img [src]="post.coverImage" alt="" loading="lazy" />
-            </a>
-          }
+          <!-- The post's title on a solid color, in place of a photo. Decorative: the real title is the h2 below. -->
+          <a class="tile" [routerLink]="['/blog', post.slug]" tabindex="-1" aria-hidden="true">
+            <span>{{ post.title }}</span>
+          </a>
           <div class="text">
             <p class="muted date"><time [attr.datetime]="post.publishedAt">{{ post.publishedAt | date: 'longDate' : 'UTC' }}</time></p>
             <h2 class="cc-heading"><a [routerLink]="['/blog', post.slug]">{{ post.title }}</a></h2>
