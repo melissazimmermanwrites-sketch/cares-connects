@@ -56,7 +56,10 @@ export const resources = sqliteTable(
     address: text('address'),
     mission: text('mission'),
     services: text('services'),
+    /** Shown on the public listing page as "Good to know". */
     notes: text('notes'),
+    /** Staff only: verification history, IDs, reminders. Never sent to the public site. */
+    internalNotes: text('internal_notes'),
     contactPerson: text('contact_person'),
     contactPhone: text('contact_phone'),
     contactEmail: text('contact_email'),

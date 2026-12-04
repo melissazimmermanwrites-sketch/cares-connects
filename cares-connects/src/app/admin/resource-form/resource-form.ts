@@ -76,6 +76,7 @@ export class ResourceForm {
     mission: [''],
     services: [''],
     notes: [''],
+    internalNotes: [''],
     contactPerson: [''],
     contactPhone: [''],
     contactEmail: ['', Validators.email],
@@ -149,7 +150,7 @@ export class ResourceForm {
       countyIds: d.county ? [d.county.id] : [],
       categoryIds: d.category ? [d.category.id] : [],
       verificationStatus: 'needs_verification',
-      notes: `Found in IRS records (activity code ${d.ntee}${d.ruling ? `, registered ${d.ruling}` : ''}).`,
+      internalNotes: `Found in IRS records (activity code ${d.ntee}${d.ruling ? `, registered ${d.ruling}` : ''}).`,
     });
     this.form.markAsDirty();
   }
@@ -198,6 +199,7 @@ export class ResourceForm {
       mission: r.mission ?? '',
       services: r.services ?? '',
       notes: r.notes ?? '',
+      internalNotes: r.internalNotes ?? '',
       contactPerson: r.contactPerson ?? '',
       contactPhone: r.contactPhone ?? '',
       contactEmail: r.contactEmail ?? '',
@@ -273,6 +275,7 @@ export class ResourceForm {
       mission: blank(v.mission),
       services: blank(v.services),
       notes: blank(v.notes),
+      internalNotes: blank(v.internalNotes),
       contactPerson: blank(v.contactPerson),
       contactPhone: blank(v.contactPhone),
       contactEmail: blank(v.contactEmail),

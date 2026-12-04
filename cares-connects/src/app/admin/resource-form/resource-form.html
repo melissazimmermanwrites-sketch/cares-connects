@@ -154,8 +154,14 @@
           <mat-hint>What they offer, hours, eligibility</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Notes</mat-label>
+          <mat-label>Good to know (public)</mat-label>
           <textarea matInput formControlName="notes" rows="4"></textarea>
+          <mat-hint>Shown on the listing page. Write it for the person looking for help.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Internal notes (staff only)</mat-label>
+          <textarea matInput formControlName="internalNotes" rows="3"></textarea>
+          <mat-hint>Never shown on the site: how it was verified, IDs, reminders.</mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="full-width">
