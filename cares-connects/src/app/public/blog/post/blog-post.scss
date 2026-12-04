@@ -44,10 +44,17 @@
   padding-top: 24px;
   border-top: 1px solid var(--mat-sys-outline-variant);
 
-  a {
-    display: inline-block;
-    max-width: 100%;
-    text-align: center;
-    white-space: normal;
+  p {
+    margin: 0 0 12px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--cc-navy);
   }
+}
+
+// A smaller version of the site's pill button.
+.find-help .cc-btn {
+  min-height: 44px;
+  padding: 0 24px;
+  font-size: 16px;
 }

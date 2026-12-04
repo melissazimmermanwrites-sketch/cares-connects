@@ -1,16 +1,18 @@
 /**
- * One-off data fix (2026-12-04), requested by Melissa the same day: add Diamond Collective
- * (diamondcollective.org) for Sacramento and Placer counties, in Human Trafficking and, if the
- * category exists, Survivor Resources. She also named Yolo County, which the directory doesn't
- * cover; that goes in the tags and notes.
+ * One-off data fix (2026-12-04), requested by Melissa the same day: Diamond Collective
+ * (diamondcollective.org) is already listed. It should cover Sacramento and Placer counties and be
+ * in Human Trafficking and, if the category exists, Survivor Resources. She also named Yolo County,
+ * which the directory doesn't cover; that goes in the tags and text.
  * Active presence: Assembly District 7 named its founder 2026 Woman of the Year (March 2026) for
  * this work; its website announces the June 5, 2027 Flourishing Gala. 501(c)(3), EIN 36-5094297
  * (Candid, ruling year 2025).
- * Fails before changing anything if a listing with the same name or EIN already exists.
+ * Updates the one listing named Diamond Collective (stops if there isn't exactly one): sets the
+ * details below, adds the counties, categories and tags it's missing (keeps any it has), and marks
+ * it verified. Prints the listing as it was first, as a backup.
  *   npm run data -- scripts/data/fixes-2026-12-04a.mts            # dry run
  *   npm run data -- scripts/data/fixes-2026-12-04a.mts --apply    # make the change
  */
-import { eq, inArray, or } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { client, db, DATABASE_URL } from '../../src/server/db/client';
 import { describeTarget } from '../../src/server/db/migration-plan';
 import {
@@ -43,7 +45,6 @@ const LISTING = {
 };
 const COUNTY_SLUGS = ['sacramento', 'placer'];
 const CATEGORY_SLUGS = ['human-trafficking'];
-const OPTIONAL_CATEGORY = 'survivor-resources';
 const TAGS = [
   'human trafficking',
   'survivors',
@@ -68,40 +69,75 @@ function fail(msg: string): never {
 
 console.log(`${apply ? 'APPLYING to' : 'Dry run against'} ${describeTarget(DATABASE_URL)}\n`);
 
-const clash = await db
-  .select({ id: resources.id, name: resources.name })
+const found = await db.select().from(resources).where(eq(resources.name, LISTING.name));
+if (found.length !== 1) fail(`expected one listing named "${LISTING.name}", found ${found.length}`);
+const existing = found[0];
+const einOwner = await db
+  .select({ id: resources.id })
   .from(resources)
-  .where(or(eq(resources.name, LISTING.name), eq(resources.ein, LISTING.ein)));
-if (clash.length) fail(`already in the database: ${JSON.stringify(clash)}`);
+  .where(eq(resources.ein, LISTING.ein));
+if (einOwner.some((r) => r.id !== existing.id))
+  fail(`EIN ${LISTING.ein} belongs to another listing: ${JSON.stringify(einOwner)}`);
+
+const haveCounties = await db
+  .select({ slug: counties.slug })
+  .from(resourceCounties)
+  .innerJoin(counties, eq(counties.id, resourceCounties.countyId))
+  .where(eq(resourceCounties.resourceId, existing.id));
+const haveCats = await db
+  .select({ slug: categories.slug })
+  .from(resourceCategories)
+  .innerJoin(categories, eq(categories.id, resourceCategories.categoryId))
+  .where(eq(resourceCategories.resourceId, existing.id));
+const haveTags = await db
+  .select({ name: tags.name, position: resourceTags.position })
+  .from(resourceTags)
+  .innerJoin(tags, eq(tags.id, resourceTags.tagId))
+  .where(eq(resourceTags.resourceId, existing.id));
+console.log(
+  'BEFORE:',
+  JSON.stringify({
+    ...existing,
+    counties: haveCounties.map((c) => c.slug),
+    categories: haveCats.map((c) => c.slug),
+    tags: haveTags.map((t) => t.name),
+  }),
+);
 const similar = (
   await db.select({ id: resources.id, name: resources.name }).from(resources)
-).filter((r) => /diamond/i.test(r.name));
+).filter((r) => /diamond/i.test(r.name) && r.id !== existing.id);
 if (similar.length)
-  console.log(
-    'Listings with "Diamond" in the name (check these are different):',
-    JSON.stringify(similar),
-  );
+  console.log('Other listings with "Diamond" in the name:', JSON.stringify(similar));
 
 const allCats = await db
   .select({ id: categories.id, slug: categories.slug, name: categories.name })
   .from(categories);
-console.log('Categories now:', allCats.map((c) => c.slug).join(', '));
-const optional = allCats.find((c) => c.slug === OPTIONAL_CATEGORY || /survivor/i.test(c.name));
-const catSlugs = optional ? [...CATEGORY_SLUGS, optional.slug] : CATEGORY_SLUGS;
+const survivor = allCats.find((c) => /survivor/i.test(c.name));
+const catSlugs = survivor ? [...CATEGORY_SLUGS, survivor.slug] : CATEGORY_SLUGS;
 const cats = allCats.filter((c) => catSlugs.includes(c.slug));
 if (cats.length !== catSlugs.length)
   fail(`category missing: ${catSlugs.filter((s) => !cats.some((c) => c.slug === s))}`);
-if (!optional)
+if (!survivor)
   console.log(
-    `NOTE: no Survivor Resources category exists; listing goes in ${CATEGORY_SLUGS.join(', ')} only.`,
+    'NOTE: no Survivor Resources category exists. Categories now:',
+    allCats.map((c) => c.slug).join(', '),
   );
 
 const cs = await db.select().from(counties).where(inArray(counties.slug, COUNTY_SLUGS));
 if (cs.length !== COUNTY_SLUGS.length) fail('county missing');
 
+const addCounties = cs.filter((c) => !haveCounties.some((h) => h.slug === c.slug));
+const addCats = cats.filter((c) => !haveCats.some((h) => h.slug === c.slug));
+const addTags = TAGS.filter((t) => !haveTags.some((h) => h.name.toLowerCase() === t.toLowerCase()));
+const nextPosition = haveTags.reduce((max, t) => Math.max(max, t.position + 1), 0);
+console.log(`\nUPDATE #${existing.id} "${LISTING.name}"`);
 console.log(
-  `\nADD "${LISTING.name}" (${COUNTY_SLUGS.join(' + ')}; ${cats.map((c) => c.name).join(', ')}; verified; ${TAGS.length} tags)`,
+  `  details: website, phone, EIN, mission, services, notes, contact; status ${existing.verificationStatus} -> verified`,
 );
+console.log(`  add counties: ${addCounties.map((c) => c.slug).join(', ') || 'none'}`);
+console.log(`  add categories: ${addCats.map((c) => c.slug).join(', ') || 'none'}`);
+console.log(`  add tags: ${addTags.join(', ') || 'none'}`);
+if (!existing.isActive) console.log('  NOTE: listing is archived; this makes it active again');
 
 if (!apply) {
   console.log('\nDry run only. Re-run with --apply to make these changes.');
@@ -110,27 +146,29 @@ if (!apply) {
 }
 
 await db.transaction(async (tx) => {
-  const [row] = await tx
-    .insert(resources)
-    .values({
+  await tx
+    .update(resources)
+    .set({
       ...LISTING,
+      isActive: true,
       verificationStatus: 'verified',
       verifiedAt: now,
       updatedBy: ACTOR,
-      createdAt: now,
       updatedAt: now,
     })
-    .returning({ id: resources.id });
-  for (const c of cs)
-    await tx.insert(resourceCounties).values({ resourceId: row.id, countyId: c.id });
-  for (const c of cats)
-    await tx.insert(resourceCategories).values({ resourceId: row.id, categoryId: c.id });
-  for (const [position, name] of TAGS.entries()) {
+    .where(eq(resources.id, existing.id));
+  for (const c of addCounties)
+    await tx.insert(resourceCounties).values({ resourceId: existing.id, countyId: c.id });
+  for (const c of addCats)
+    await tx.insert(resourceCategories).values({ resourceId: existing.id, categoryId: c.id });
+  for (const [i, name] of addTags.entries()) {
     let [tag] = await tx.select().from(tags).where(eq(tags.name, name));
     if (!tag) [tag] = await tx.insert(tags).values({ name }).returning();
-    await tx.insert(resourceTags).values({ resourceId: row.id, tagId: tag.id, position });
+    await tx
+      .insert(resourceTags)
+      .values({ resourceId: existing.id, tagId: tag.id, position: nextPosition + i });
   }
-  console.log(`added #${row.id} ${LISTING.name}`);
+  console.log(`updated #${existing.id} ${LISTING.name}`);
 });
 
 console.log('\nDone.');
