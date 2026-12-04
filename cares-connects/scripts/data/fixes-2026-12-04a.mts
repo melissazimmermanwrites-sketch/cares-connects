@@ -1,8 +1,8 @@
 /**
  * One-off data fix (2026-12-04), requested by Melissa the same day: Diamond Collective
- * (diamondcollective.org) is already listed. It should cover Sacramento and Placer counties and be
- * in Human Trafficking and, if the category exists, Survivor Resources. She also named Yolo County,
- * which the directory doesn't cover; that goes in the tags and text.
+ * (diamondcollective.org) is already listed (#502, in Sacramento, Placer and Yolo, Human
+ * Trafficking). Adds it to Survivor Resources, adds phone, EIN, notes and tags, and keeps the
+ * mission statement Melissa entered.
  * Active presence: Assembly District 7 named its founder 2026 Woman of the Year (March 2026) for
  * this work; its website announces the June 5, 2027 Flourishing Gala. 501(c)(3), EIN 36-5094297
  * (Candid, ruling year 2025).
@@ -58,7 +58,6 @@ const TAGS = [
   'leadership development',
   'long-term support',
   'sacramento',
-  'yolo county',
 ];
 
 function fail(msg: string): never {
@@ -132,7 +131,7 @@ const addTags = TAGS.filter((t) => !haveTags.some((h) => h.name.toLowerCase() ==
 const nextPosition = haveTags.reduce((max, t) => Math.max(max, t.position + 1), 0);
 console.log(`\nUPDATE #${existing.id} "${LISTING.name}"`);
 console.log(
-  `  details: website, phone, EIN, mission, services, notes, contact; status ${existing.verificationStatus} -> verified`,
+  `  details: website, phone, EIN, services, notes, contact; status ${existing.verificationStatus} -> verified`,
 );
 console.log(`  add counties: ${addCounties.map((c) => c.slug).join(', ') || 'none'}`);
 console.log(`  add categories: ${addCats.map((c) => c.slug).join(', ') || 'none'}`);
