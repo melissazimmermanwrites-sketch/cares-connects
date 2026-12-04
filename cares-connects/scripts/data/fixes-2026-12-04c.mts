@@ -71,18 +71,17 @@ console.log(`\nREWRITE ${plan.length} listings; SKIP ${skipped.length}`);
 for (const s of skipped) console.log(`  SKIPPED ${s}`);
 if (!apply) {
   console.log('\nDry run only. Re-run with --apply to make these changes.');
-  client.close();
-  process.exit(0);
+} else {
+  const at = new Date();
+  await db.transaction(async (tx) => {
+    for (const p of plan) {
+      await tx
+        .update(resources)
+        .set({ notes: p.notes, internalNotes: p.internalNotes, updatedBy: ACTOR, updatedAt: at })
+        .where(eq(resources.id, p.id));
+    }
+  });
+  console.log(`\nDone: rewrote ${plan.length} listings.`);
 }
-
-const at = new Date();
-await db.transaction(async (tx) => {
-  for (const p of plan) {
-    await tx
-      .update(resources)
-      .set({ notes: p.notes, internalNotes: p.internalNotes, updatedBy: ACTOR, updatedAt: at })
-      .where(eq(resources.id, p.id));
-  }
-});
-console.log(`\nDone: rewrote ${plan.length} listings.`);
+// No process.exit(): it can cut off output still being written to the log.
 client.close();
