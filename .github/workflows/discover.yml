@@ -5,9 +5,10 @@
 # Needs repository secrets DATABASE_URL (libsql://…turso.io) and DATABASE_AUTH_TOKEN.
 name: IRS discovery
 
+# The weekly schedule was turned off on Dec 4, 2026 (Melissa): the import pulled every
+# California nonprofit, and CARES covers Placer and Sacramento only. It now runs only when
+# started by hand (or by "Check now" in admin).
 on:
-  schedule:
-    - cron: '0 15 * * 1' # Mondays 15:00 UTC (7–8am Pacific)
   workflow_dispatch: {}
 
 concurrency:
