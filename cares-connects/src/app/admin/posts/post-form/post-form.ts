@@ -1,5 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, ElementRef, inject, input, OnDestroy, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,18 +20,31 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
-import { cleanCategories, MAX_CATEGORIES, type AdminPost, type PostInput, type PostStatus } from '../../../../shared/blog';
+import {
+  cleanCategories,
+  MAX_CATEGORIES,
+  type AdminPost,
+  type PostInput,
+  type PostStatus,
+} from '../../../../shared/blog';
 import { slugify } from '../../../../shared/slug';
 import { Api, errorMessage } from '../../../core/api';
 import { Auth } from '../../../core/auth';
 import { applyMarkdownAction, type MarkdownAction } from './markdown-actions';
 
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-
 /** Writes and edits a post: fields on one side, Markdown with a live preview, draft or publish. */
 @Component({
   selector: 'app-post-form',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './post-form.html',
   styleUrl: './post-form.scss',
 })
@@ -45,8 +68,6 @@ export class PostForm implements OnDestroy {
     /** Comma-separated in the form, a list everywhere else. */
     categories: [''],
     publishedOn: [''],
-    coverImage: [''],
-    coverAlt: ['', Validators.maxLength(300)],
     body: [''],
   });
 
@@ -58,7 +79,6 @@ export class PostForm implements OnDestroy {
   readonly record = signal<AdminPost | null>(null);
   readonly status = computed<PostStatus>(() => this.record()?.status ?? 'draft');
   readonly saving = signal(false);
-  readonly uploading = signal(false);
   readonly error = signal<string | null>(null);
   readonly previewHtml = signal('');
   /** On phones the editor and preview take turns. */
@@ -87,9 +107,12 @@ export class PostForm implements OnDestroy {
       }
     });
     this.form.controls.title.valueChanges.pipe(takeUntilDestroyed()).subscribe((title) => {
-      if (!this.slugTouched && this.status() === 'draft') this.form.controls.slug.setValue(slugify(title), { emitEvent: false });
+      if (!this.slugTouched && this.status() === 'draft')
+        this.form.controls.slug.setValue(slugify(title), { emitEvent: false });
     });
-    this.form.controls.body.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.schedulePreview());
+    this.form.controls.body.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.schedulePreview());
   }
 
   ngOnDestroy(): void {
@@ -106,8 +129,6 @@ export class PostForm implements OnDestroy {
       author: post.author ?? '',
       categories: post.categories.join(', '),
       publishedOn: post.publishedOn ?? '',
-      coverImage: post.coverImage ?? '',
-      coverAlt: post.coverAlt ?? '',
       body: post.body,
     });
     this.schedulePreview(0);
@@ -147,52 +168,6 @@ export class PostForm implements OnDestroy {
     });
   }
 
-  private async upload(file: File | undefined): Promise<string | null> {
-    if (!file) return null;
-    if (file.size > MAX_IMAGE_BYTES) {
-      this.error.set('That image is over 3 MB. Please use a smaller one.');
-      return null;
-    }
-    this.uploading.set(true);
-    this.error.set(null);
-    try {
-      return (await firstValueFrom(this.api.uploadMedia(file))).url;
-    } catch (err) {
-      this.error.set(errorMessage(err));
-      return null;
-    } finally {
-      this.uploading.set(false);
-    }
-  }
-
-  async uploadCover(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const url = await this.upload(input.files?.[0]);
-    input.value = '';
-    if (url) {
-      this.form.patchValue({ coverImage: url });
-      this.form.markAsDirty();
-    }
-  }
-
-  removeCover(): void {
-    this.form.patchValue({ coverImage: '', coverAlt: '' });
-    this.form.markAsDirty();
-  }
-
-  async insertImage(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const el = this.bodyInput()?.nativeElement;
-    const position = el?.selectionStart ?? this.form.controls.body.value.length;
-    const url = await this.upload(input.files?.[0]);
-    input.value = '';
-    if (!url) return;
-    const body = this.form.controls.body.value;
-    const description = 'Describe this image';
-    const before = `${body.slice(0, position)}${position && !body.slice(0, position).endsWith('\n\n') ? '\n\n' : ''}![`;
-    this.setBody(`${before}${description}](${url})\n\n${body.slice(position)}`, before.length, before.length + description.length);
-  }
-
   private toInput(status: PostStatus): PostInput {
     const v = this.form.getRawValue();
     const blank = (s: string) => s.trim() || null;
@@ -204,8 +179,9 @@ export class PostForm implements OnDestroy {
       author: blank(v.author),
       categories: cleanCategories(v.categories.split(',')),
       publishedOn: blank(v.publishedOn),
-      coverImage: blank(v.coverImage),
-      coverAlt: blank(v.coverAlt),
+      // Posts have no images: the blog shows each title on a solid color instead.
+      coverImage: null,
+      coverAlt: null,
       status,
     };
   }
@@ -222,9 +198,14 @@ export class PostForm implements OnDestroy {
     try {
       const id = this.id();
       const input = this.toInput(status);
-      const saved = await firstValueFrom(id ? this.api.updatePost(Number(id), input) : this.api.createPost(input));
+      const saved = await firstValueFrom(
+        id ? this.api.updatePost(Number(id), input) : this.api.createPost(input),
+      );
       this.load(saved);
-      this.snackBar.open(this.savedMessage(saved), 'OK', { duration: 3000, verticalPosition: 'top' });
+      this.snackBar.open(this.savedMessage(saved), 'OK', {
+        duration: 3000,
+        verticalPosition: 'top',
+      });
       if (!id) await this.router.navigate(['/admin/posts', saved.id], { replaceUrl: true });
     } catch (err) {
       this.error.set(errorMessage(err));
