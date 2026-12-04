@@ -45,9 +45,9 @@
               <span class="verified"><mat-icon inline>verified</mat-icon>Verified</span>
             }
           </div>
-          <span class="tag">Food</span>
+          @if (exampleTag(); as tag) { <span class="tag">{{ tag }}</span> }
           <p class="example-title"><a [routerLink]="resourceLink(r)">{{ r.name }}</a></p>
-          <p class="muted">Nonprofit{{ exampleCity() ? ' in ' + exampleCity() + ',' : ' in' }} {{ exampleArea() }}</p>
+          <p class="muted">{{ r.nonprofit ? 'Nonprofit' : 'Public program' }}{{ exampleCity() ? ' in ' + exampleCity() + ',' : ' in' }} {{ exampleArea() }}</p>
           <div class="example-actions">
             @if (exampleTel(); as href) { <a [href]="href" class="mini primary">Call</a> }
             @if (exampleMap(); as href) { <a [href]="href" target="_blank" rel="noopener" class="mini">Directions</a> }
