@@ -35,32 +35,133 @@ interface Case {
 }
 
 export const CASES: Case[] = [
-  { q: 'diapers in roseville', min: 3, includeAny: ['St. Vincent de Paul'], note: 'Place in the search narrows to Placer' },
+  {
+    q: 'diapers in roseville',
+    min: 3,
+    includeAny: ['St. Vincent de Paul'],
+    note: 'Place in the search narrows to Placer',
+  },
   { q: 'diapers', min: 5, includeAny: ['Sacramento Food Bank'], note: 'Plural matches singular' },
-  { q: 'food pantry roseville', min: 3, includeAny: ['St. Vincent de Paul', 'Salvation Army'], note: 'Words, not one phrase' },
-  { q: 'food pantry lincoln', min: 2, includeAny: ['St. James', 'Salt Mine'], note: 'Lincoln is in Placer' },
-  { q: 'food pantry loomis', min: 2, first: 'Loomis', note: 'A typed town ranks its own listings first' },
-  { q: 'food lincoln', min: 3, includeAny: ['Salt Mine', 'Lincoln Amazing Grace'], within: 3, note: 'Town beats the rest of the county' },
-  { q: 'food foresthill', min: 2, includeAny: ['Lord Sabaoth'], within: 2, note: 'Small foothill town (Auburn Interfaith also serves Foresthill)' },
-  { q: 'help paying rent sacramento', min: 3, includeAny: ['St. Vincent de Paul', 'Salvation Army'], within: 10, note: 'Filler words ignored' },
+  {
+    q: 'food pantry roseville',
+    min: 3,
+    includeAny: ['St. Vincent de Paul', 'Salvation Army'],
+    note: 'Words, not one phrase',
+  },
+  {
+    q: 'food pantry lincoln',
+    min: 2,
+    includeAny: ['St. James', 'Salt Mine'],
+    note: 'Lincoln is in Placer',
+  },
+  {
+    q: 'food pantry loomis',
+    min: 2,
+    first: 'Loomis',
+    note: 'A typed town ranks its own listings first',
+  },
+  {
+    q: 'food lincoln',
+    min: 3,
+    includeAny: ['Salt Mine', 'Lincoln Amazing Grace'],
+    within: 3,
+    note: 'Town beats the rest of the county',
+  },
+  {
+    q: 'food foresthill',
+    min: 2,
+    includeAny: ['Lord Sabaoth'],
+    within: 2,
+    note: 'Small foothill town (Auburn Interfaith also serves Foresthill)',
+  },
+  {
+    q: 'help paying rent sacramento',
+    min: 3,
+    includeAny: ['St. Vincent de Paul', 'Salvation Army'],
+    within: 10,
+    note: 'Filler words ignored',
+  },
   { q: 'rent', min: 10, exclude: ['Parenting'], note: '"rent" must not match "parent"' },
-  { q: 'my husband hits me', min: 3, firstCategory: 'crisis-help-lines', includeAny: ['WEAVE', 'Stand Up Placer'], within: 15, note: 'Violence wording reaches DV help, crisis lines first' },
-  { q: 'i want to die', min: 2, firstCategory: 'crisis-help-lines', includeAny: ['988'], within: 5, note: 'Self-harm wording puts crisis lines first' },
-  { q: 'i am hungry', min: 3, includeAny: ['Loaves & Fishes', 'Meals on Wheels'], within: 20, note: 'Everyday wording finds Food' },
-  { q: 'i have nowhere to sleep', min: 3, includeAny: ['Gathering Inn', 'Sacramento Steps Forward', 'Salvation Army'], within: 30, note: 'Everyday wording finds shelter' },
-  { q: 'i am getting evicted', min: 3, includeAny: ['Legal Services of Northern California', 'St. Vincent de Paul'], within: 30, note: 'Eviction wording finds housing help' },
+  {
+    q: 'my husband hits me',
+    min: 3,
+    firstCategory: 'crisis-help-lines',
+    includeAny: ['WEAVE', 'Stand Up Placer'],
+    within: 15,
+    note: 'Violence wording reaches DV help, crisis lines first',
+  },
+  {
+    q: 'i want to die',
+    min: 2,
+    firstCategory: 'crisis-help-lines',
+    includeAny: ['988'],
+    within: 5,
+    note: 'Self-harm wording puts crisis lines first',
+  },
+  {
+    q: 'i am hungry',
+    min: 3,
+    includeAny: ['Loaves & Fishes', 'Meals on Wheels'],
+    within: 20,
+    note: 'Everyday wording finds Food',
+  },
+  {
+    q: 'i have nowhere to sleep',
+    min: 3,
+    includeAny: ['Gathering Inn', 'Sacramento Steps Forward', 'Salvation Army'],
+    within: 30,
+    note: 'Everyday wording finds shelter',
+  },
+  {
+    q: 'i am getting evicted',
+    min: 3,
+    includeAny: ['Legal Services of Northern California', 'St. Vincent de Paul'],
+    within: 30,
+    note: 'Eviction wording finds housing help',
+  },
   { q: 'detox sacramento', min: 1, includeAny: ['WellSpace'], note: 'Detox in Sacramento' },
-  { q: 'eviction help', min: 1, includeAny: ['Legal Services of Northern California'], note: 'Eviction defense' },
+  {
+    q: 'eviction help',
+    min: 1,
+    includeAny: ['Legal Services of Northern California'],
+    note: 'Eviction defense',
+  },
   { q: 'Roseville Home Start', first: 'Roseville Home Start', note: 'Exact name first' },
   { q: 'Loaves & Fishes', first: 'Loaves', note: 'Exact name with an ampersand' },
-  { q: 'Sacramento Food Bank', first: 'Sacramento Food Bank', note: 'Name beats incidental mentions' },
-  { q: 'free tax help', min: 2, includeAny: ['United Way', 'AARP', 'MyFreeTaxes'], note: 'Tax prep' },
-  { q: 'electric bill sacramento', min: 1, includeAny: ['SMUD', 'Sacramento Municipal Utility', 'Community Resource Project'], within: 15, note: 'Utility help' },
-  { q: 'lawyer', min: 3, includeAny: ['Legal Services of Northern California'], within: 30, note: 'Everyday word for legal help' },
+  {
+    q: 'Sacramento Food Bank',
+    first: 'Sacramento Food Bank',
+    note: 'Name beats incidental mentions',
+  },
+  {
+    q: 'free tax help',
+    min: 2,
+    includeAny: ['United Way', 'AARP', 'MyFreeTaxes'],
+    note: 'Tax prep',
+  },
+  {
+    q: 'electric bill sacramento',
+    min: 1,
+    includeAny: ['SMUD', 'Sacramento Municipal Utility', 'Community Resource Project'],
+    within: 15,
+    note: 'Utility help',
+  },
+  {
+    q: 'lawyer',
+    min: 3,
+    includeAny: ['Legal Services of Northern California'],
+    within: 30,
+    note: 'Everyday word for legal help',
+  },
   { q: 'narcan', min: 1, includeAny: ['Harm Reduction', 'SANE'], note: 'Overdose prevention' },
   { q: 'veterans roseville', min: 2, note: 'Veterans in Placer' },
   { q: 'food', county: 'placer', min: 5, note: 'Dropdown county' },
-  { q: 'food in roseville', county: 'sacramento', min: 1, note: 'Dropdown county wins over typed place' },
+  {
+    q: 'food in roseville',
+    county: 'sacramento',
+    min: 1,
+    note: 'Dropdown county wins over typed place',
+  },
   { q: 'help', min: 50, note: 'Filler-only search shows everything' },
   { q: 'xyzzy', max: 0, note: 'Nonsense finds nothing' },
 ];
@@ -72,8 +173,10 @@ function hasName(results: Result[], names: string[], within: number): boolean {
 
 export function check(c: Case, results: Result[]): string[] {
   const problems: string[] = [];
-  if (c.min !== undefined && results.length < c.min) problems.push(`${results.length} results, expected at least ${c.min}`);
-  if (c.max !== undefined && results.length > c.max) problems.push(`${results.length} results, expected at most ${c.max}`);
+  if (c.min !== undefined && results.length < c.min)
+    problems.push(`${results.length} results, expected at least ${c.min}`);
+  if (c.max !== undefined && results.length > c.max)
+    problems.push(`${results.length} results, expected at most ${c.max}`);
   if (c.includeAny && !hasName(results, c.includeAny, c.within ?? results.length)) {
     problems.push(`none of ${c.includeAny.join(' / ')} in the first ${c.within ?? results.length}`);
   }
@@ -90,8 +193,54 @@ export function check(c: Case, results: Result[]): string[] {
   return problems;
 }
 
+/**
+ * Checks that only make sense on the live domain: one host (www redirects), robots.txt that lets
+ * crawlers read /admin's noindex, and llms.txt. Returns the number that failed.
+ */
+async function siteChecks(base: string): Promise<number> {
+  if (base !== 'https://caresconnects.org') return 0;
+  const checks: [string, () => Promise<string | null>][] = [
+    [
+      'www redirects to the main domain',
+      async () => {
+        const r = await fetch('https://www.caresconnects.org/resources?page=2', {
+          redirect: 'manual',
+        });
+        const to = r.headers.get('location');
+        return r.status === 301 && to === 'https://caresconnects.org/resources?page=2'
+          ? null
+          : `HTTP ${r.status} -> ${to}`;
+      },
+    ],
+    [
+      'robots.txt blocks /api/ but not /admin',
+      async () => {
+        const t = await (await fetch(`${base}/robots.txt`)).text();
+        if (!/^Disallow: \/api\/$/m.test(t)) return 'no Disallow: /api/';
+        return /^Disallow: \/admin/m.test(t) ? 'still disallows /admin' : null;
+      },
+    ],
+    [
+      'llms.txt is served',
+      async () => {
+        const r = await fetch(`${base}/llms.txt`);
+        return r.ok && (await r.text()).startsWith('# CARES Connects') ? null : `HTTP ${r.status}`;
+      },
+    ],
+  ];
+  let failed = 0;
+  for (const [name, run] of checks) {
+    const problem = await run().catch((e: unknown) => String(e));
+    if (problem) failed++;
+    console.log(`${problem ? 'FAIL' : 'ok  '}  site: ${name}${problem ? `  (${problem})` : ''}`);
+  }
+  console.log(`site checks: ${checks.length - failed} of ${checks.length} passed\n`);
+  return failed;
+}
+
 async function main(): Promise<void> {
   const base = (process.argv[2] ?? 'http://localhost:4311').replace(/\/$/, '');
+  const siteFailed = await siteChecks(base);
   let failed = 0;
   for (const c of CASES) {
     const params = new URLSearchParams({ q: c.q });
@@ -109,7 +258,7 @@ async function main(): Promise<void> {
     }
   }
   console.log(`\n${CASES.length - failed} of ${CASES.length} passed`);
-  if (failed) process.exit(1);
+  if (failed || siteFailed) process.exit(1);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
