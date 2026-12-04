@@ -122,6 +122,7 @@ function toPublic(r: Resource, cats: CategoryRef[], tagNames: string[], areas: C
     mission: r.mission,
     services: r.services,
     notes: r.notes,
+    nonprofit: r.ein != null,
     verificationStatus: r.verificationStatus,
     verifiedAt: iso(r.verifiedAt),
     updatedAt: iso(r.updatedAt) ?? new Date(0).toISOString(),

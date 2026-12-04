@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldNoindex } from './robots';
+import { shouldNoindex, wwwRedirect } from './robots';
 
 describe('shouldNoindex', () => {
   it('hides every Netlify address, at any path', () => {
@@ -35,5 +35,19 @@ describe('shouldNoindex', () => {
   it('still honours NOINDEX=true for other test deploys', () => {
     expect(shouldNoindex('caresconnects.org', '/', 'true')).toBe(true);
     expect(shouldNoindex('caresconnects.org', '/', 'false')).toBe(false);
+  });
+});
+
+describe('wwwRedirect', () => {
+  it('sends www to the same path on the main domain', () => {
+    expect(wwwRedirect('www.caresconnects.org', '/resource/5-x?a=1')).toBe(
+      'https://caresconnects.org/resource/5-x?a=1',
+    );
+    expect(wwwRedirect('WWW.caresconnects.org:443', '/')).toBe('https://caresconnects.org/');
+  });
+  it('leaves other hosts alone', () => {
+    expect(wwwRedirect('caresconnects.org', '/')).toBeNull();
+    expect(wwwRedirect('cares-connects.caresconnects.workers.dev', '/')).toBeNull();
+    expect(wwwRedirect(undefined, '/')).toBeNull();
   });
 });
