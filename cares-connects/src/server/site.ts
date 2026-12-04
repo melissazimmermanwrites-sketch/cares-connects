@@ -4,7 +4,7 @@ import { asc, eq } from 'drizzle-orm';
 import { db } from './db/client';
 import { categories, resources } from './db/schema';
 import { livePostsForSitemap, mediaRouter } from './blog/routes';
-import { shouldNoindex } from './robots';
+import { shouldNoindex, wwwRedirect } from './robots';
 import { resourceIdFromParam, resourceParam } from '../shared/slug';
 import { mergedTarget } from './queries';
 import { COUNTY_HUBS } from '../shared/county-hubs';
@@ -23,7 +23,10 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  );
   // Narrow CSP that doesn't fight Angular's inline hydration scripts: no framing, no plugins,
   // forms and <base> stay on this origin.
   res.setHeader(
@@ -38,6 +41,12 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
 }
 
 export const siteFiles = Router();
+
+siteFiles.use((req, res, next) => {
+  const to = wwwRedirect(req.get('host'), req.originalUrl);
+  if (to) return res.redirect(301, to);
+  next();
+});
 
 siteFiles.use(mediaRouter);
 
@@ -61,9 +70,52 @@ siteFiles.get('/resource/:param', async (req, res, next) => {
   }
 });
 
+/**
+ * Cloudflare adds its own managed block (content signals and AI-training crawler rules) above
+ * this. /admin is deliberately not disallowed: it answers with X-Robots-Tag: noindex, and a
+ * crawler that is blocked from a page never sees its noindex.
+ */
 siteFiles.get('/robots.txt', (_req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600');
-  res.send(['User-agent: *', 'Disallow: /admin', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'));
+  res.send(
+    ['User-agent: *', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'),
+  );
+});
+
+/** A plain-text summary of the site for AI tools (llmstxt.org). */
+siteFiles.get('/llms.txt', async (_req, res, next) => {
+  try {
+    const cats = await db
+      .select({ name: categories.name, slug: categories.slug })
+      .from(categories)
+      .orderBy(asc(categories.sortOrder));
+    const body = [
+      '# CARES Connects',
+      '',
+      '> A free, nonprofit directory of verified local help in Placer County and Sacramento County, California: food, housing and shelter, utilities, health care, mental health, legal aid, jobs and more. Every listing is a nonprofit or government program, checked for an active presence before it is published.',
+      '',
+      'CARES Connects (Community Alliance of Resources, Education, and Support) is a California 501(c)(3). Listings give phone numbers, addresses, hours, eligibility notes and the area each program serves. In an emergency, call 911; for help finding services by phone, call 211.',
+      '',
+      '## Start here',
+      `- [Find help](${SITE_URL}/find): search by need and place`,
+      ...COUNTY_HUBS.map(
+        (h) => `- [${h.name} County](${SITE_URL}${h.path}): programs serving ${h.name} County`,
+      ),
+      `- [All listings](${SITE_URL}/resources): every program, A to Z`,
+      '',
+      '## Categories',
+      ...cats.map((c) => `- [${c.name}](${SITE_URL}/category/${c.slug})`),
+      '',
+      '## More',
+      `- [About CARES Connects](${SITE_URL}/about)`,
+      `- [Blog](${SITE_URL}/blog): guides to local programs`,
+      `- [Sitemap](${SITE_URL}/sitemap.xml)`,
+      '',
+    ].join('\n');
+    res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(body);
+  } catch (err) {
+    next(err);
+  }
 });
 
 const xmlEscape = (s: string) => s.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -71,7 +123,10 @@ const xmlEscape = (s: string) => s.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(
 siteFiles.get('/sitemap.xml', async (_req, res, next) => {
   try {
     const [cats, live, posts] = await Promise.all([
-      db.select({ slug: categories.slug, updatedAt: categories.updatedAt }).from(categories).orderBy(asc(categories.sortOrder)),
+      db
+        .select({ slug: categories.slug, updatedAt: categories.updatedAt })
+        .from(categories)
+        .orderBy(asc(categories.sortOrder)),
       db
         .select({ id: resources.id, name: resources.name, updatedAt: resources.updatedAt })
         .from(resources)

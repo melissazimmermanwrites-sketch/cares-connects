@@ -37,7 +37,10 @@ export class DirectoryPage {
       const county = this.county();
       this.seo.update({
         title: page > 1 ? `All listings, page ${page} · CARES Connects` : 'All listings · CARES Connects',
-        description: 'Every program in the CARES Connects directory, A to Z, with phone numbers, websites and directions.',
+        description:
+          page > 1
+            ? `Page ${page} of every program in the CARES Connects directory, A to Z, with phone numbers, websites and directions.`
+            : 'Every program in the CARES Connects directory, A to Z, with phone numbers, websites and directions.',
         path: page > 1 ? `/resources?page=${page}` : '/resources',
         // County views repeat the same listings, so only the full list is offered to search engines.
         noindex: !!county,

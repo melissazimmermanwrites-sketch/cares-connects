@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { listingTitle, postalAddress } from '../../../shared/listing-seo';
 import { Component, computed, effect, inject, input, RESPONSE_INIT } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -68,7 +69,7 @@ export class ResourceDetail {
       const r = this.listing();
       if (!r) return;
       this.seo.update({
-        title: `${r.name} · CARES Connects`,
+        title: listingTitle(r.name, r.categories[0]?.name),
         description: r.services ?? r.mission ?? `${r.name}, listed in the CARES Connects directory.`,
         path: `/resource/${resourceParam(r)}`,
         type: 'article',
@@ -76,11 +77,12 @@ export class ResourceDetail {
           '@context': 'https://schema.org',
           '@graph': [
             {
-              '@type': 'Organization',
+                      // Registered nonprofits are NGOs; government programs stay Organization.
+              '@type': r.nonprofit ? 'NGO' : 'Organization',
               name: r.name,
               url: r.website ?? undefined,
               telephone: r.phone ?? undefined,
-              address: r.address ?? undefined,
+              address: postalAddress(r.address),
               description: r.mission ?? undefined,
               areaServed: r.statewide ? 'California' : r.counties.map((c) => `${c.name} County, California`),
             },

@@ -114,6 +114,8 @@ export interface PublicResource {
   mission: string | null;
   services: string | null;
   notes: string | null;
+  /** Has an IRS employer ID on file, i.e. a registered nonprofit (government programs don't). */
+  nonprofit: boolean;
   verificationStatus: VerificationStatus;
   /** ISO date the listing was last verified, if recorded. */
   verifiedAt: string | null;
