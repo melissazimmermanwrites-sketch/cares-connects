@@ -92,8 +92,8 @@ export class ResourceDetail {
               '@type': 'WebPage',
               url: `${SITE_URL}/resource/${resourceParam(r)}`,
               name: r.name,
-              // When the listing was last verified (or, failing that, last changed): a freshness signal.
-              dateModified: (r.verifiedAt ?? r.updatedAt).slice(0, 10),
+              // When the listing was last verified or changed, whichever is later: a freshness signal.
+              dateModified: (r.verifiedAt && r.verifiedAt > r.updatedAt ? r.verifiedAt : r.updatedAt).slice(0, 10),
             },
             breadcrumbJsonLd([
               { name: 'Home', path: '/' },
