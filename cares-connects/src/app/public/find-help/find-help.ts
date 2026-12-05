@@ -90,11 +90,19 @@ export class FindHelp {
       if (!results || !q) return;
       void this.searchLog.logSearch({ q, county: this.county() || null, category: null, results, source: 'search' });
     });
-    inject(Seo).update({
-      title: 'Find help · CARES Connects',
-      description:
-        'Search verified local programs in Placer and Sacramento Counties by need or keyword, or browse all categories.',
-      path: '/find',
+    // A search result page (/find?q=...) runs a live search and repeats listings found elsewhere, so
+    // search engines skip it ("noindex, follow") while the plain /find page stays in the index.
+    // Every tag on a listing page links to one of these, which is how crawlers found hundreds.
+    const seo = inject(Seo);
+    effect(() => {
+      seo.update({
+        title: 'Find help · CARES Connects',
+        description:
+          'Search verified local programs in Placer and Sacramento Counties by need or keyword, or browse all categories.',
+        path: '/find',
+        noindex: !!(this.q() ?? '').trim(),
+        follow: true,
+      });
     });
   }
 
