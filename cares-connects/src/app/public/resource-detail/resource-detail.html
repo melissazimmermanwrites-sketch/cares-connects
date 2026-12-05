@@ -31,6 +31,8 @@
         <span class="pill">{{ area() }}</span>
         @if (r.verificationStatus === 'needs_verification') {
           <span class="pill warn">Details not yet confirmed. Please call ahead</span>
+        } @else if (verifiedMonth(); as month) {
+          <span class="pill">Verified {{ month }}</span>
         }
       </div>
     </header>
