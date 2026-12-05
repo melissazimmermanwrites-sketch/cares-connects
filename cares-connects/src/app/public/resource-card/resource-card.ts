@@ -21,6 +21,15 @@ export class ResourceCard {
   track(action: 'call' | 'website' | 'directions'): void {
     this.searchLog.trackAction(action, this.resource().id);
   }
+
+  /** Show "Verified Mar 2026" when the listing has a verified date. */
+  readonly showVerified = input(false);
+  readonly verifiedLabel = computed(() => {
+    const r = this.resource();
+    if (r.verificationStatus !== 'verified' || !r.verifiedAt) return null;
+    const d = new Date(r.verifiedAt);
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'America/Los_Angeles' });
+  });
   readonly link = computed(() => resourceLink(this.resource()));
   readonly area = computed(() => serviceAreaLabel(this.resource()));
 

@@ -145,6 +145,14 @@ export const routes: Routes = [
         loadComponent: () => import('./public/resource-detail/resource-detail').then((m) => m.ResourceDetail),
       },
       {
+        // County + category pages: /ca-placer-county/food (see shared/county-hubs.ts).
+        matcher: (segments) =>
+          segments.length === 2 && hubFromSegment(segments[0].path)
+            ? { consumed: segments, posParams: { hubSegment: segments[0], categorySlug: segments[1] } }
+            : null,
+        loadComponent: () => import('./public/county-category/county-category').then((m) => m.CountyCategory),
+      },
+      {
         // County hubs: /ca-placer-county, /ca-sacramento-county (see shared/county-hubs.ts).
         matcher: (segments) =>
           segments.length === 1 && hubFromSegment(segments[0].path)

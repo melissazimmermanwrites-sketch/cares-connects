@@ -74,7 +74,11 @@
       <ul class="cat-grid">
         @for (c of tiles(); track c.slug) {
           <li>
-            <a class="cat-card" [routerLink]="['/category', c.slug]" [queryParams]="{ county: h.slug }">
+            <a
+              class="cat-card"
+              [routerLink]="c.countyPage ? [h.path, c.slug] : ['/category', c.slug]"
+              [queryParams]="c.countyPage ? {} : { county: h.slug }"
+            >
               <span class="cat-icon" [class]="'cat-icon c-' + c.color"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon></span>
               <h3>{{ c.name }}</h3>
               <span class="count">{{ c.resourceCount }} {{ c.resourceCount === 1 ? 'program' : 'programs' }}</span>

@@ -3,6 +3,9 @@
     <h2><a [routerLink]="link()">{{ resource().name }}</a></h2>
     <span class="pill">{{ area() }}</span>
   </div>
+  @if (showVerified() && verifiedLabel(); as v) {
+    <p class="verified"><mat-icon inline aria-hidden="true">verified</mat-icon> Verified {{ v }}</p>
+  }
   @if (summary()) {
     <p class="summary">{{ summary() }}</p>
   }

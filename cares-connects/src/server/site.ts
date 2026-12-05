@@ -7,7 +7,8 @@ import { livePostsForSitemap, mediaRouter } from './blog/routes';
 import { crawlerSearchBlock, shouldNoindex, wwwRedirect } from './robots';
 import { resourceIdFromParam, resourceParam } from '../shared/slug';
 import { mergedTarget } from './queries';
-import { COUNTY_HUBS } from '../shared/county-hubs';
+import { COUNTY_HUBS, countyHub } from '../shared/county-hubs';
+import { publishedCountyCategories } from '../shared/county-category-content';
 
 /** Public origin for sitemap links. Set SITE_URL in production if the domain changes. */
 const SITE_URL = (process.env['SITE_URL'] ?? 'https://caresconnects.org').replace(/\/$/, '');
@@ -163,6 +164,10 @@ siteFiles.get('/sitemap.xml', async (_req, res, next) => {
       entry('/donate', undefined, '0.5'),
       entry('/privacy', undefined, '0.3'),
       ...COUNTY_HUBS.map((h) => entry(h.path, undefined, '0.9')),
+      ...publishedCountyCategories().flatMap(({ county, category }) => {
+        const hub = countyHub(county);
+        return hub ? [entry(`${hub.path}/${category}`, undefined, '0.8')] : [];
+      }),
       ...cats.map((c) => entry(`/category/${c.slug}`, c.updatedAt, '0.8')),
       ...live.map((r) => entry(`/resource/${resourceParam(r)}`, r.updatedAt, '0.6')),
       entry('/blog', undefined, '0.7'),
