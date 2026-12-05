@@ -23,6 +23,32 @@ describe('listingTitle', () => {
   it('works without a category', () => {
     expect(listingTitle('WEAVE, Inc.')).toBe('WEAVE, Inc. · CARES Connects');
   });
+  it('keeps the program so two programs of one long-named organization differ', () => {
+    // These collided as "Placer County Health and Human Services…: Medical and Dental Health".
+    const a = listingTitle('Placer County Health and Human Services (Adult System of Care)', 'Medical and Dental Health');
+    const b = listingTitle('Placer County Health and Human Services (Public Health Division)', 'Medical and Dental Health');
+    expect(a).not.toBe(b);
+    expect(a).toContain('Adult System of Care');
+    expect(b).toContain('Public Health Division');
+    expect(a.length).toBeLessThanOrEqual(TITLE_MAX);
+    expect(b.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+  it('shortens only the organization when the program and category both fit', () => {
+    const t = listingTitle(
+      'Sacramento County Department of Health Services, Behavioral Health Services (Mental Health Urgent Care)',
+      'Mental Health',
+    );
+    expect(t).toContain('(Mental Health Urgent Care): Mental Health');
+    expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+  it('leads with a program too long to sit beside the organization', () => {
+    const t = listingTitle(
+      'Placer County Health and Human Services (Adult System of Care, Crisis Services and Suicide Prevention Resources)',
+      'Crisis Help Lines',
+    );
+    expect(t.startsWith('Adult System of Care')).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
 });
 
 describe('clip', () => {

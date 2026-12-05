@@ -12,15 +12,41 @@ export function clip(text: string, max: number): string {
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:(-]+$/, '')}…`;
 }
 
+/** Splits "Organization (Program)" into its two parts; null when the name has no trailing parenthetical. */
+function splitProgram(name: string): { org: string; program: string } | null {
+  const m = name.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+  return m ? { org: m[1], program: m[2] } : null;
+}
+
 /**
  * "{Organization}: {main category} · CARES Connects". The category tells apart an organization's
  * separate programs (each its own listing) and matches searches like "food bank roseville".
- * Drops the site name, then shortens the organization name, to stay within TITLE_MAX.
+ * Drops the site name first to stay within TITLE_MAX. When a long name names its program in
+ * parentheses ("Placer County Health and Human Services (Adult System of Care)"), the program is
+ * what tells two listings apart, so it is never cut: the title keeps the full name and drops the
+ * category, or shortens only the organization part. Names without a program keep the category
+ * and shorten the name.
  */
 export function listingTitle(name: string, category?: string): string {
   const base = category ? `${name}: ${category}` : name;
   if (base.length + SUFFIX.length <= TITLE_MAX) return base + SUFFIX;
   if (base.length <= TITLE_MAX) return base;
+
+  const parts = splitProgram(name);
+  if (parts) {
+    if (name.length <= TITLE_MAX) return name;
+    const program = ` (${parts.program})`;
+    const MIN_ORG = 12;
+    if (category) {
+      const room = TITLE_MAX - category.length - 2 - program.length;
+      if (room >= MIN_ORG) return `${clip(parts.org, room)}${program}: ${category}`;
+    }
+    const room = TITLE_MAX - program.length;
+    if (room >= MIN_ORG) return `${clip(parts.org, room)}${program}`;
+    // A program name too long to fit beside the organization: lead with the program.
+    const lead = `${parts.program}, ${parts.org}`;
+    return category ? `${clip(lead, TITLE_MAX - category.length - 2)}: ${category}` : clip(lead, TITLE_MAX);
+  }
   if (!category) return clip(name, TITLE_MAX);
   return `${clip(name, TITLE_MAX - category.length - 2)}: ${category}`;
 }

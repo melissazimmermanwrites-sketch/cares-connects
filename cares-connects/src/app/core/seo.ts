@@ -12,6 +12,8 @@ export interface SeoData {
   image?: string;
   type?: 'website' | 'article';
   noindex?: boolean;
+  /** With noindex: still let crawlers follow the page's links ("noindex, follow"). */
+  follow?: boolean;
   /** schema.org structured data for this page. */
   jsonLd?: object | null;
 }
@@ -36,8 +38,9 @@ export class Seo {
     this.title.setTitle(data.title);
     this.setName('description', description);
     // The development site matches the X-Robots-Tag header the server already sends it (robots.ts).
-    const hidden = data.noindex || this.onDevelopmentSite();
-    this.setName('robots', hidden ? 'noindex, nofollow' : 'index, follow');
+    const development = this.onDevelopmentSite();
+    const hidden = data.noindex || development;
+    this.setName('robots', !hidden ? 'index, follow' : data.follow && !development ? 'noindex, follow' : 'noindex, nofollow');
 
     this.setProperty('og:site_name', SITE_NAME);
     this.setProperty('og:type', data.type ?? 'website');
