@@ -22,8 +22,8 @@ export interface CountyCategoryContent {
 
 const CONTENT: Record<string, CountyCategoryContent> = {
   'sacramento/shelter-and-housing': {
-    // Drafted Nov 30; re-check every fact against the live listings before publishing (Dec 5).
-    published: false,
+    // Facts re-checked against the live listings Dec 5, 2026.
+    published: true,
     title: 'Emergency shelter and housing help in Sacramento County',
     headline: 'Emergency shelter and housing help in Sacramento County',
     answer: [
@@ -202,8 +202,8 @@ const CONTENT: Record<string, CountyCategoryContent> = {
     ],
   },
   'placer/shelter-and-housing': {
-    // Drafted Nov 30; re-check every fact against the live listings before publishing (Dec 5).
-    published: false,
+    // Facts re-checked against the live listings Dec 5, 2026.
+    published: true,
     title: 'Emergency shelter and housing help in Roseville, Auburn and Placer County',
     headline: 'Emergency shelter and housing help in Placer County',
     answer: [
