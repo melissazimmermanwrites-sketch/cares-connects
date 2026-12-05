@@ -32,6 +32,8 @@ export class ResourceDetail {
   /** The listing once loaded. value() throws while the resource is in its error state, so check first. */
   private readonly listing = computed(() => (this.resource.hasValue() ? this.resource.value() : undefined));
   readonly tel = computed(() => telHref(this.listing()?.phone ?? null));
+  /** "December 2026": the month a verified listing was last checked (Melissa, Dec 5, 2026: show it). */
+  readonly verifiedMonth = computed(() => verifiedMonthLabel(this.listing()?.verifiedAt ?? null));
   readonly map = computed(() => mapsUrl(this.listing()?.address ?? null));
   /** What the API said about a listing that's no longer on the site. */
   readonly gone = computed((): GoneListing => {
@@ -103,4 +105,12 @@ export class ResourceDetail {
       });
     });
   }
+}
+
+/** "December 2026" for an ISO date, in California time; null when there's no date. */
+export function verifiedMonthLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(d);
 }
