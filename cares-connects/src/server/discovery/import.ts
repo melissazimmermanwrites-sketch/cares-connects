@@ -5,6 +5,12 @@ import { counties, discoveries, discoveryRuns, resources, type DiscoveryStatus }
 import geo from '../data/ca-geo.json';
 import { categoryForNtee } from './ntee';
 
+
+/**
+ * Counties the IRS import keeps candidates for (Melissa, Dec 5, 2026: the two-county pilot comes
+ * first). Add a county's slug here to start finding nonprofits there.
+ */
+export const DISCOVERY_COUNTY_SLUGS = ['placer', 'sacramento'];
 /**
  * Imports California 501(c)(3)s from the IRS Exempt Organizations Business Master File.
  * Safe to re-run: existing orgs are refreshed in place and keep their review status.
@@ -128,8 +134,9 @@ export async function runDiscovery(runId: number, options: RunOptions): Promise<
 
     // County lookup: ZIP first, then the most common county for the same city in this file
     // (covers PO-box ZIPs that the Census ZIP areas don't include).
-    const countyRows = await db.select({ id: counties.id, fips: counties.fips }).from(counties);
+    const countyRows = await db.select({ id: counties.id, fips: counties.fips, slug: counties.slug }).from(counties);
     const countyIdByFips = new Map(countyRows.map((c) => [c.fips, c.id]));
+    const pilotCountyIds = new Set(countyRows.filter((c) => DISCOVERY_COUNTY_SLUGS.includes(c.slug)).map((c) => c.id));
     const zipToCounty = geo.zipToCounty as Record<string, string>;
     const rows = lines.slice(1).filter(Boolean).map(splitCsv);
     const cityVotes = new Map<string, Map<string, number>>();
@@ -195,9 +202,13 @@ export async function runDiscovery(runId: number, options: RunOptions): Promise<
       const ntee = (f[C.ntee] ?? '').trim();
       const categorySlug = categoryForNtee(ntee);
       if (!categorySlug) continue;
+      const ein = f[C.ein].trim();
+      const countyId = countyFor(f[C.zip] ?? '', f[C.city] ?? '');
+      // Two-county pilot: skip orgs outside Placer and Sacramento unless one of our listings
+      // already uses their EIN.
+      if (!(countyId !== null && pilotCountyIds.has(countyId)) && !listingByEin.has(ein)) continue;
       rowsMatched++;
 
-      const ein = f[C.ein].trim();
       const name = titleCase(f[C.name]);
       const ruling = f[C.ruling]?.trim() || null;
       let status: DiscoveryStatus | undefined;
@@ -214,7 +225,7 @@ export async function runDiscovery(runId: number, options: RunOptions): Promise<
         street: titleCase(f[C.street] ?? '') || null,
         city: titleCase(f[C.city] ?? '') || null,
         zip: f[C.zip]?.trim() || null,
-        countyId: countyFor(f[C.zip] ?? '', f[C.city] ?? ''),
+        countyId,
         ntee,
         ruling,
         categorySlug,
