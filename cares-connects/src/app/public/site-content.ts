@@ -15,7 +15,7 @@ export const ANALYTICS_HOSTS = ['caresconnects.org', 'www.caresconnects.org'];
  * Anonymous search records for the Needs and gaps dashboard. Keep false until the privacy policy
  * describes them and search quality is signed off; the server also needs SEARCH_LOGGING=on.
  */
-export const SEARCH_LOGGING = false;
+export const SEARCH_LOGGING = true;
 
 export const LINKS = {
   instagram: 'https://instagram.com/cares_connects',

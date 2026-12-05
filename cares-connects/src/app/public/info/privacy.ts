@@ -17,7 +17,7 @@ import { CONTACT_EMAIL } from '../site-content';
 export class Privacy {
   readonly email = CONTACT_EMAIL;
   /** Set when the policy is published. */
-  readonly effective = 'December 3, 2026';
+  readonly effective = 'December 5, 2026';
 
   constructor() {
     inject(Seo).update({

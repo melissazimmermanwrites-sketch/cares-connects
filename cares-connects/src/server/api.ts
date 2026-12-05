@@ -50,6 +50,7 @@ import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, i
 import { countTerms, normalizeSearch, parseSearch, signalScore } from '../shared/search-query';
 import type { GoneListing, SearchMatch } from '../shared/api-types';
 import { logAction, logSearch, needsCsv, needsReport } from './search-log';
+import { isCrawler } from './robots';
 import { cached, clearCache } from './cache';
 import { adminContactRouter, contactRouter } from './contact/routes';
 import { adminBlogRouter, adminMediaRouter, blogRouter } from './blog/routes';
@@ -563,6 +564,8 @@ api.post(
       }),
       req.body,
     );
+    // Crawlers that run the page's scripts (Googlebot renders pages) aren't people looking for help.
+    if (isCrawler(req.get('user-agent'))) return void res.json({ id: null, needs: [] });
     res.json((await logSearch(body)) ?? { id: null, needs: [] });
   }),
 );
@@ -578,7 +581,7 @@ api.post(
       }),
       req.body,
     );
-    await logAction(body.eventId, body.action, body.resourceId);
+    if (!isCrawler(req.get('user-agent'))) await logAction(body.eventId, body.action, body.resourceId);
     res.status(204).end();
   }),
 );
