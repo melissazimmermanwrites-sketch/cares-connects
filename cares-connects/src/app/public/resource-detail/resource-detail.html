@@ -81,7 +81,7 @@
         @if (r.tags.length) {
           <section class="tags" aria-label="Tags">
             @for (t of r.tags; track t) {
-              <a class="pill" routerLink="/find" [queryParams]="{ q: t }">{{ t }}</a>
+              <a class="pill" rel="nofollow" routerLink="/find" [queryParams]="{ q: t }">{{ t }}</a>
             }
           </section>
         }
