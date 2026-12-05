@@ -1,0 +1,132 @@
+@if (hub(); as h) {
+  @if (notFound()) {
+    <div class="wrap missing">
+      <h1 class="cc-heading">We couldn't find that page</h1>
+      <p>See <a [routerLink]="h.path">every kind of help in {{ h.name }} County</a>.</p>
+    </div>
+  } @else {
+    <nav class="crumbs wrap" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span aria-hidden="true">›</span>
+      <a [routerLink]="h.path">{{ h.name }} County</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{{ category()?.name }}</span>
+    </nav>
+
+    <!-- Hero: what this page is, answered in one line -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="cc-rainbow"></span>
+          @if (content(); as copy) {
+            <h1 class="cc-heading">{{ copy.headline }}</h1>
+            @for (para of copy.answer; track $index) {
+              <p class="lead">{{ para }}</p>
+            }
+          } @else {
+            <h1 class="cc-heading">{{ category()?.name }} in {{ h.name }} County</h1>
+            <p class="lead">
+              @if (listings.hasValue()) {
+                {{ verifiedCount() }} verified {{ verifiedCount() === 1 ? 'program' : 'programs' }} serving {{ topCities() }}, and the rest
+                of {{ h.name }} County.
+              } @else {
+                Verified programs serving {{ topCities() }}, and the rest of {{ h.name }} County.
+              }
+            </p>
+          }
+        </div>
+        <span class="hero-icon" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></span>
+      </div>
+    </section>
+
+    @if (crisis()) {
+      <div class="cc-rainbow-strip"></div>
+      <section class="crisis" aria-labelledby="crisis-title">
+        <div class="wrap">
+          <h2 id="crisis-title" class="cc-heading crisis-title">Immediate crisis help</h2>
+          <ul class="crisis-grid">
+            <li>
+              <a href="tel:911" class="crisis-card urgent">
+                <span class="num">911</span>
+                <span class="what">Emergency, or someone is in danger right now</span>
+              </a>
+            </li>
+            <li>
+              <a href="tel:988" class="crisis-card">
+                <span class="num">988</span>
+                <span class="what">Suicide &amp; Crisis Lifeline: call or text, free, 24/7</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    }
+
+    @if (content(); as copy) {
+      <section class="section know" aria-labelledby="know-title">
+        <div class="wrap">
+          <span class="cc-rainbow"></span>
+          <h2 id="know-title" class="cc-heading big">What to know</h2>
+          <ul class="know-list">
+            @for (item of copy.whatToKnow; track $index) {
+              <li><strong>{{ item.lead }}</strong> {{ item.text }}</li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
+    <!-- Listings -->
+    <section class="section gray listings" aria-labelledby="list-title">
+      <div class="wrap">
+        <h2 id="list-title" class="cc-heading big">Programs in {{ h.name }} County</h2>
+        <p class="sub">
+          @if (listings.hasValue()) {
+            {{ verifiedCount() }} verified {{ verifiedCount() === 1 ? 'program' : 'programs' }}.
+          }
+          Call ahead to confirm hours and eligibility.
+        </p>
+        @if (listings.isLoading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading programs" />
+        }
+        <div class="list">
+          @for (r of list(); track r.id) {
+            <app-resource-card [resource]="r" [showVerified]="true" />
+          } @empty {
+            @if (listings.hasValue()) {
+              <p>No {{ category()?.name?.toLowerCase() }} programs are listed for {{ h.name }} County yet.</p>
+            }
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Next steps -->
+    <section class="section">
+      <div class="wrap cta-grid">
+        <div class="cta sky">
+          <h2 class="cc-heading">More help in {{ h.name }} County</h2>
+          <p>See every kind of help available in {{ h.name }} County, from housing and food to health care and legal aid.</p>
+          <a [routerLink]="h.path" class="cc-btn orange small">All {{ h.name }} County categories</a>
+        </div>
+        @if (other(); as o) {
+          <div class="cta navy">
+            <h2 class="cc-heading">{{ category()?.name }} in {{ o.name }} County</h2>
+            <p>Looking for help in {{ o.cities.slice(0, 3).join(', ') }} or nearby?</p>
+            <a [routerLink]="[o.path, categorySlug()]" class="cc-btn yellow small">{{ o.name }} County programs</a>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="section disclaimer-band">
+      <div class="wrap">
+        <p class="disclaimer">
+          CARES Connects shares program information to point you in the right direction. Contact programs to confirm hours, costs and
+          eligibility. Run a program in {{ h.name }} County?
+          <a routerLink="/list-your-organization">List your organization</a>.
+        </p>
+      </div>
+    </section>
+  }
+}

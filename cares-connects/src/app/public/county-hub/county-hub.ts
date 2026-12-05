@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
+import { isPublishedCountyCategory } from '../../../shared/county-category-content';
 import { countyHub, hubFromSegment } from '../../../shared/county-hubs';
 import { CATEGORY_ICONS } from '../find-help/find-help';
 import { SITE_URL } from '../site-content';
@@ -42,6 +43,7 @@ export class CountyHub {
   readonly tiles = computed(() =>
     (this.data()?.categories ?? []).map((c, i) => ({
       ...c,
+      countyPage: isPublishedCountyCategory(this.hub()?.slug ?? '', c.slug),
       icon: CATEGORY_ICONS[c.slug] ?? 'category',
       color: TILE_COLORS.at(i % TILE_COLORS.length),
     })),
@@ -88,7 +90,7 @@ export class CountyHub {
                         '@type': 'ListItem',
                         position: i + 1,
                         name: `${c.name} in ${name}`,
-                        url: `${SITE_URL}/category/${c.slug}?county=${h.slug}`,
+                        url: isPublishedCountyCategory(h.slug, c.slug) ? `${SITE_URL}${h.path}/${c.slug}` : `${SITE_URL}/category/${c.slug}?county=${h.slug}`,
                       })),
                     },
                   }
