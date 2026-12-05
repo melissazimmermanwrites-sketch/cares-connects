@@ -4,7 +4,7 @@ import { asc, eq } from 'drizzle-orm';
 import { db } from './db/client';
 import { categories, resources } from './db/schema';
 import { livePostsForSitemap, mediaRouter } from './blog/routes';
-import { shouldNoindex, wwwRedirect } from './robots';
+import { crawlerSearchBlock, shouldNoindex, wwwRedirect } from './robots';
 import { resourceIdFromParam, resourceParam } from '../shared/slug';
 import { mergedTarget } from './queries';
 import { COUNTY_HUBS } from '../shared/county-hubs';
@@ -48,6 +48,18 @@ siteFiles.use((req, res, next) => {
   next();
 });
 
+/**
+ * Crawlers don't get live searches: every search reads the database, and search result pages
+ * aren't meant for search engines anyway (robots.txt asks them to skip /find?, this catches the
+ * ones that don't listen). See crawlerSearchBlock.
+ */
+siteFiles.use((req, res, next) => {
+  const block = crawlerSearchBlock(req.get('user-agent'), req.path, req.query['q']);
+  if (!block) return next();
+  if ('redirect' in block) return res.redirect(301, block.redirect);
+  res.status(block.status).json({ error: 'Search is for people looking for help, not crawlers.' });
+});
+
 siteFiles.use(mediaRouter);
 
 siteFiles.use(legacyRedirects);
@@ -73,12 +85,15 @@ siteFiles.get('/resource/:param', async (req, res, next) => {
 /**
  * Cloudflare adds its own managed block (content signals and AI-training crawler rules) above
  * this. /admin is deliberately not disallowed: it answers with X-Robots-Tag: noindex, and a
- * crawler that is blocked from a page never sees its noindex.
+ * crawler that is blocked from a page never sees its noindex. Search result pages (/find?q=...)
+ * are disallowed: each one runs a live database search, and Melissa wants database reads spent on
+ * people looking for help (Dec 5, 2026). Plain /find, categories, county hubs, the directory,
+ * listings and blog posts stay open.
  */
 siteFiles.get('/robots.txt', (_req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600');
   res.send(
-    ['User-agent: *', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'),
+    ['User-agent: *', 'Disallow: /api/', 'Disallow: /find?', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'),
   );
 });
 
