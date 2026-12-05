@@ -56,6 +56,8 @@ const KEEP: Record<string, number> = {
 /** Categories the kept listing should NOT pick up from the archived one (old sheet-tab leftovers, D18). */
 const SKIP_CATEGORY_SLUGS: Record<string, string[]> = {
   'Sacramento County BHS-SAC': ['medical-and-dental-health'],
+  // Tubman House groceries are for its residents only, not food help for the public.
+  'Waking the Village #468': ['food'],
 };
 /** Public text added to a kept listing so search words the archived one carried aren't lost. */
 const APPEND_SERVICES: Record<number, string> = {
