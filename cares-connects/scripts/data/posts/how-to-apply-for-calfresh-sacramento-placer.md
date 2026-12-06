@@ -2,7 +2,7 @@
 
 - **Apply for CalFresh online** any time, day or night, at [BenefitsCal.com](https://www.benefitscal.com).
 - **Apply by phone:** Sacramento County, 1-800-560-0976. Placer County, 1-888-385-5160.
-- **Get groceries while you wait:** find a free food pantry near you on CARES Connects: [Sacramento County](/category/food?county=sacramento) or [Placer County](/category/food?county=placer).
+- **Get groceries while you wait:** find a free food pantry near you on CARES Connects: [Sacramento County](/ca-sacramento-county/food) or [Placer County](/ca-placer-county/food).
 
 If you're wondering how to apply for CalFresh or how to get food stamps in California, this guide will help you understand the CalFresh program, its eligibility requirements, and how to apply in Sacramento and Placer counties.
 
@@ -59,7 +59,7 @@ The county has up to 30 days to decide on your application. After you apply, you
 
 If you can't wait 30 days, ask for **expedited service**. Households with very little money, or whose rent and utilities cost more than their income this month, can get benefits much faster. Tell the county on your application or when they call.
 
-Need food assistance right away? [Find food pantries and food banks in Sacramento and Placer counties.](/category/food)
+Need food assistance right away? Find food pantries and food banks in [Sacramento County](/ca-sacramento-county/food) and [Placer County](/ca-placer-county/food).
 
 ## Want someone to help you apply?
 
