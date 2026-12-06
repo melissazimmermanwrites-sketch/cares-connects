@@ -40,14 +40,19 @@ export class CountyHub {
   });
   readonly data = computed(() => (this.summary.hasValue() ? this.summary.value() : null));
 
-  readonly tiles = computed(() =>
-    (this.data()?.categories ?? []).map((c, i) => ({
+  /**
+   * Categories with a county page (/ca-placer-county/food) come first, then the rest by listing
+   * count, so needs like food aren't buried when a county has few listings for them yet.
+   */
+  readonly tiles = computed(() => {
+    const county = this.hub()?.slug ?? '';
+    const cats = (this.data()?.categories ?? []).map((c) => ({ ...c, countyPage: isPublishedCountyCategory(county, c.slug) }));
+    return [...cats.filter((c) => c.countyPage), ...cats.filter((c) => !c.countyPage)].map((c, i) => ({
       ...c,
-      countyPage: isPublishedCountyCategory(this.hub()?.slug ?? '', c.slug),
       icon: CATEGORY_ICONS[c.slug] ?? 'category',
       color: TILE_COLORS.at(i % TILE_COLORS.length),
-    })),
-  );
+    }));
+  });
 
   /** "Roseville, Rocklin, Lincoln, Auburn, Loomis, Colfax" (the template adds ", and the rest of ..."). */
   readonly cityList = computed(() => (this.hub()?.cities ?? []).join(', '));
