@@ -1,0 +1,61 @@
+/**
+ * Read-only lookup (2026-12-07) for the weekly listings expansion. Changes nothing.
+ * Prints: coverage by category and county, search records so far, the oldest verified listings,
+ * a compact list of every listing (for dedupe) and IRS discovery counts for the two counties.
+ */
+import { sql } from 'drizzle-orm';
+import { client, db, DATABASE_URL } from '../../src/server/db/client';
+import { describeTarget } from '../../src/server/db/migration-plan';
+
+console.log(`Read-only check of ${describeTarget(DATABASE_URL)}\n`);
+const q = async <T,>(s: ReturnType<typeof sql>) => (await db.all(s)) as T[];
+
+const cov = await q<{ slug: string; county: string; n: number }>(sql`
+  select c.slug, co.slug as county, count(distinct r.id) as n
+  from resources r join resource_categories rc on rc.resource_id = r.id join categories c on c.id = rc.category_id
+  join resource_counties rco on rco.resource_id = r.id join counties co on co.id = rco.county_id
+  where r.is_active = 1 and co.slug in ('placer','sacramento') and r.name not like '%211%'
+  group by c.slug, co.slug order by c.slug`);
+const cats = await q<{ slug: string; name: string }>(sql`select slug, name from categories order by sort_order`);
+for (const c of cats) {
+  const p = cov.find((x) => x.slug === c.slug && x.county === 'placer')?.n ?? 0;
+  const s = cov.find((x) => x.slug === c.slug && x.county === 'sacramento')?.n ?? 0;
+  console.log(`COV ${c.slug} | ${c.name} | placer ${p} | sacramento ${s}`);
+}
+
+const [ev] = await q<{ n: number; d0: string; d1: string }>(sql`select count(*) n, min(day) d0, max(day) d1 from search_events`);
+console.log(`\nSEARCH total ${ev.n} from ${ev.d0} to ${ev.d1}`);
+const byNeed = await q<{ need: string; county: string; n: number; zero: number; few: number }>(sql`
+  select coalesce(json_extract(needs,'$[0]'),'(none)') need, coalesce(county,'(any)') county, count(*) n,
+    sum(case when matched_count = 0 then 1 else 0 end) zero, sum(case when matched_count between 1 and 3 then 1 else 0 end) few
+  from search_events where repeat_in_visit = 0 group by 1,2 order by n desc`);
+for (const r of byNeed) console.log(`SEARCH ${r.need} | ${r.county} | ${r.n} | zero ${r.zero} | few ${r.few}`);
+const zeroQ = await q<{ query: string; county: string; n: number }>(sql`
+  select query, coalesce(county,'(any)') county, count(*) n from search_events where matched_count = 0 and query is not null group by 1,2 order by n desc limit 40`);
+for (const r of zeroQ) console.log(`ZERO "${r.query}" | ${r.county} | ${r.n}`);
+
+const old = await q<Record<string, unknown>>(sql`
+  select r.id, r.name, r.website, r.phone, date(r.verified_at,'unixepoch') v,
+    (select group_concat(co.slug) from resource_counties rco join counties co on co.id = rco.county_id where rco.resource_id = r.id) counties,
+    (select group_concat(c.slug) from resource_categories rc join categories c on c.id = rc.category_id where rc.resource_id = r.id) cats
+  from resources r where r.is_active = 1 and r.verification_status = 'verified'
+  order by r.verified_at asc, r.id asc limit 60`);
+console.log('');
+for (const r of old) console.log(`OLD #${r.id} | ${r.v} | ${r.name} | ${r.website} | ${r.phone} | ${r.counties} | ${r.cats}`);
+
+const all = await q<Record<string, unknown>>(sql`
+  select r.id, r.is_active a, r.verification_status s, r.name, r.phone, r.website,
+    (select group_concat(co.slug) from resource_counties rco join counties co on co.id = rco.county_id where rco.resource_id = r.id) counties,
+    (select group_concat(c.slug) from resource_categories rc join categories c on c.id = rc.category_id where rc.resource_id = r.id) cats
+  from resources r order by r.id`);
+console.log('');
+for (const r of all) console.log(`ALL #${r.id} | ${r.a ? 'active' : 'ARCHIVED'} | ${r.s} | ${r.name} | ${r.phone ?? ''} | ${r.website ?? ''} | ${r.counties ?? ''} | ${r.cats ?? ''}`);
+
+const disc = await q<{ cat: string; county: string; status: string; n: number }>(sql`
+  select coalesce(d.category_slug,'(none)') cat, co.slug county, d.status, count(*) n from discoveries d left join counties co on co.id = d.county_id
+  group by 1,2,3 order by 1,2,3`);
+console.log('');
+for (const r of disc) console.log(`DISC ${r.cat} | ${r.county} | ${r.status} | ${r.n}`);
+const tagsTop = await q<{ name: string; n: number }>(sql`select t.name, count(*) n from resource_tags rt join tags t on t.id = rt.tag_id group by 1 order by 2 desc limit 80`);
+console.log(`\nTAGS ${tagsTop.map((t) => `${t.name}(${t.n})`).join(', ')}`);
+client.close();
