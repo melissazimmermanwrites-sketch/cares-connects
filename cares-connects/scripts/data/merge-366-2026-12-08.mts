@@ -48,7 +48,9 @@ const KEEP: Record<string, number> = {
   'Sacramento Native American Health Center': 367,
 };
 const SKIP_CATEGORY_SLUGS: Record<string, string[]> = {};
-const APPEND_SERVICES: Record<number, string> = {};
+const APPEND_SERVICES: Record<number, string> = {
+  367: 'Also offers pediatrics, acupuncture, gender-affirming care, nutrition and diabetes care, Enhanced Care Management, and Covered California enrollment help, plus a school-based clinic at Grant Union High School.',
+};
 const FILL = ['phone', 'website', 'address', 'mission', 'services', 'notes', 'ein'] as const;
 const COMPARE = ['name', 'phone', 'website', 'address', 'mission', 'services', 'notes'] as const;
 
