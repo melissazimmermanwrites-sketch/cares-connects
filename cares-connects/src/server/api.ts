@@ -345,6 +345,7 @@ api.get(
 
     const terms = parsed.terms;
     const needs = parsed.needs ?? [];
+    const phrase = normalizeSearch(q).trim();
     const fetch = async (textFilter: SQL | undefined) => {
       const rows = await db
         .select()
@@ -363,6 +364,10 @@ api.get(
           tags: tagMap.get(r.id) ?? [],
           hits: countTerms(text, terms, parsed.loose),
           nameHits: countTerms(r.name, terms, parsed.loose),
+          // The whole search as typed appears in the name ("Sacramento Food Bank"). Place words
+          // are taken out of the terms to filter by county, so without this a name that includes
+          // the place loses to listings that merely mention food banks.
+          wholeName: phrase.length > 2 && ` ${normalizeSearch(r.name)} `.includes(` ${phrase} `),
           crisisLine: slugs.includes('crisis-help-lines'),
           inNeed: slugs.some((slug) => needs.includes(slug)),
           signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
@@ -391,14 +396,14 @@ api.get(
       const best = Math.max(0, ...partial.map((f) => f.hits));
       found = partial.filter((f) => f.hits === best).map((f) => ({ ...f, match: 'partial' as const }));
     }
-    // Order by relevance: the listing's name matching the search counts most ("Roseville Home
+    // Order by relevance: a name containing the whole search counts most, then the listing's name matching the search ("Roseville Home
     // Start"), then words matched, then signs it's the core service for the need ("nowhere to
     // sleep" → emergency shelters), then being in that category. Crisis wording lifts crisis
     // lines. A town typed in the search ("food pantry loomis") lifts listings in that town above
     // the rest of the county. 211 stays last.
     const is211 = (name: string) => /^211/.test(name);
     const score = (f: (typeof found)[number]) =>
-      f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0);
+      (f.wholeName ? 50 : 0) + f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0);
     found.sort(
       (a, b) =>
         Number(is211(a.r.name)) - Number(is211(b.r.name)) || score(b) - score(a) || a.r.name.localeCompare(b.r.name),
