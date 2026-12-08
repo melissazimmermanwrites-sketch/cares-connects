@@ -53,12 +53,13 @@ const CONTENT: Record<string, CountyCategoryContent> = {
     ],
   },
   'sacramento/financial-aid': {
-    // Drafted Nov 30; re-check every fact against the live listings before publishing (Dec 5).
-    published: false,
+    // Facts re-checked against the live listings Dec 8, 2026. Tax income limits left out on purpose:
+    // they change every filing season (listings carry the current figures).
+    published: true,
     title: 'Help paying rent, utilities and bills in Sacramento County',
     headline: 'Help paying rent, utilities and bills in Sacramento County',
     answer: [
-      'The Sacramento County Department of Human Assistance handles cash aid, CalFresh and Medi-Cal, and you can apply online through BenefitsCal. For electric bills, SMUD’s Energy Assistance Program Rate lowers your monthly bill if your household qualifies. United Way California Capital Region prepares taxes for free for households earning under $68,000.',
+      'The Sacramento County Department of Human Assistance handles cash aid, CalFresh and Medi-Cal, and you can apply online through BenefitsCal. For electric bills, SMUD’s Energy Assistance Program Rate lowers your monthly bill if your household qualifies.',
     ],
     whatToKnow: [
       {
@@ -75,7 +76,7 @@ const CONTENT: Record<string, CountyCategoryContent> = {
       },
       {
         lead: 'File taxes for free.',
-        text: 'United Way’s VITA sites serve households under $68,000, MyFreeTaxes lets households under $89,000 file online, and AARP Foundation Tax-Aide runs from early February to mid-April.',
+        text: 'United Way California Capital Region runs free tax preparation sites for households with low and moderate incomes, and its MyFreeTaxes site lets you file online for free. AARP Foundation Tax-Aide runs from early February to mid-April.',
       },
       {
         lead: 'Free help with debt and credit:',
@@ -84,24 +85,29 @@ const CONTENT: Record<string, CountyCategoryContent> = {
     ],
   },
   'sacramento/food': {
+    // Refreshed Dec 8, 2026 after 8 food listings were added (Dec 7 weekly run).
     published: true,
     title: 'Free food, meals and food pantries in Sacramento County',
     headline: 'Free food, meals and food pantries in Sacramento County',
     answer: [
-      'Sacramento Food Bank & Family Services gives out free food at more than 200 neighborhood distribution sites across the county and helps people apply for CalFresh. Loaves & Fishes serves a free noon meal 364 days a year at 1351 North C Street in Sacramento. Meals on Wheels Sacramento County delivers meals to homebound seniors 60 and older.',
+      'Sacramento Food Bank & Family Services gives out free food at more than 200 neighborhood distribution sites across the county and helps people apply for CalFresh. Neighborhood pantries such as River City Food Bank in Midtown and South Sacramento Interfaith Partnership give out free groceries during the week. Loaves & Fishes serves a free noon meal 364 days a year at 1351 North C Street.',
     ],
     whatToKnow: [
+      {
+        lead: 'Free groceries in Sacramento:',
+        text: 'River City Food Bank, 1800 28th Street, is open Tuesday and Thursday from 10:30 am to 1:30 pm, with a second site in Arden-Arcade. South Sacramento Interfaith Partnership, 5625 24th Street, serves anyone who comes, weekdays from 9 to 11:30 am. Common Ground Covenant Church’s Common Table gives out groceries every Saturday from 8 to 11:30 am.',
+      },
+      {
+        lead: 'Outside the city:',
+        text: 'Twin Lakes Food Bank in Folsom is open Tuesday to Thursday from 9 am to 12:30 pm. In Carmichael, Carmichael Presbyterian Church’s food closet needs only a photo ID. In Galt, South County Services gives emergency food once a month, and Sunshine Food Pantry is open the 2nd and 4th Thursday from 8 to 11 am.',
+      },
       {
         lead: 'Hot meals:',
         text: 'Loaves & Fishes serves lunch every day but one each year. Wellspring Women’s Center serves breakfast and lunch on weekdays for women and children. Union Gospel Mission serves dinner to men staying at its overnight shelter.',
       },
       {
-        lead: 'Seniors:',
-        text: 'Meals on Wheels Sacramento County delivers to homebound seniors 60 and older. The City of Sacramento’s Ethel MacLeod Hart Senior Center runs the All Seasons Cafe meal program for adults 50 and older.',
-      },
-      {
-        lead: 'Young adults 18 to 24:',
-        text: 'Wind Youth Services serves breakfast from 9 to 10 am and lunch from 1 to 2 pm at its drop-in center, 815 S Street.',
+        lead: 'Seniors and young adults:',
+        text: 'Meals on Wheels Sacramento County delivers to homebound seniors 60 and older. Wind Youth Services serves breakfast and lunch to young adults 18 to 24 at its drop-in center, 815 S Street.',
       },
       {
         lead: 'CalFresh puts monthly food money on an EBT card.',
@@ -233,8 +239,9 @@ const CONTENT: Record<string, CountyCategoryContent> = {
     ],
   },
   'placer/financial-aid': {
-    // Drafted Nov 30; re-check every fact against the live listings before publishing (Dec 5).
-    published: false,
+    // Facts re-checked against the live listings Dec 8, 2026. Tax income limits left out on purpose:
+    // they change every filing season (listings carry the current figures).
+    published: true,
     title: 'Help paying rent, utilities and bills in Placer County',
     headline: 'Help paying rent, utilities and bills in Placer County',
     answer: [
@@ -255,7 +262,7 @@ const CONTENT: Record<string, CountyCategoryContent> = {
       },
       {
         lead: 'File taxes for free.',
-        text: 'AARP Foundation Tax-Aide runs from early February to mid-April, and MyFreeTaxes lets households under $89,000 file online. Workers earning up to $32,900 may qualify for CalEITC (2025 tax year).',
+        text: 'AARP Foundation Tax-Aide runs from early February to mid-April, and United Way’s MyFreeTaxes site lets households with low and moderate incomes file online for free. Working Californians with low incomes may also qualify for CalEITC, a state tax credit that can come back as a refund.',
       },
       {
         lead: 'Free help with debt and credit:',
