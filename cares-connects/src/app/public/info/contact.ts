@@ -34,7 +34,7 @@ export class Contact {
   constructor() {
     inject(Seo).update({
       title: 'Contact · CARES Connects',
-      description: 'Contact the Community Alliance of Resources Education and Support, a 501(c)(3) nonprofit in Placer County, California.',
+      description: 'Contact the Community Alliance of Resources Education and Support, a nonprofit in Placer County, California.',
       path: '/contact',
     });
     // Browser only: a token issued while rendering on the server would start its clock too early.

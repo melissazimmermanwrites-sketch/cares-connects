@@ -104,12 +104,11 @@ export const ORGANIZATION_JSONLD = {
   legalName: 'Community Alliance of Resources Education and Support',
   url: SITE_URL,
   logo: `${SITE_URL}/icon-512.png`,
-  description: 'A California 501(c)(3) nonprofit connecting residents of Placer and Sacramento Counties with verified local resources.',
+  description: 'A California nonprofit connecting residents of Placer and Sacramento Counties with verified local resources.',
   areaServed: [
     { '@type': 'AdministrativeArea', name: 'Placer County, California' },
     { '@type': 'AdministrativeArea', name: 'Sacramento County, California' },
   ],
-  nonprofitStatus: 'Nonprofit501c3',
   sameAs: ['https://instagram.com/cares_connects', 'https://www.linkedin.com/company/cares-connects'],
 };
 

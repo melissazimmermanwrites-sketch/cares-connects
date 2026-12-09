@@ -110,7 +110,7 @@ siteFiles.get('/llms.txt', async (_req, res, next) => {
       '',
       '> A free, nonprofit directory of verified local help in Placer County and Sacramento County, California: food, housing and shelter, utilities, health care, mental health, legal aid, jobs and more. Every listing is a nonprofit or government program, checked for an active presence before it is published.',
       '',
-      'CARES Connects (Community Alliance of Resources, Education, and Support) is a California 501(c)(3). Listings give phone numbers, addresses, hours, eligibility notes and the area each program serves. In an emergency, call 911; for help finding services by phone, call 211.',
+      'CARES Connects (Community Alliance of Resources, Education, and Support) is a California nonprofit public benefit corporation. Listings give phone numbers, addresses, hours, eligibility notes and the area each program serves. In an emergency, call 911; for help finding services by phone, call 211.',
       '',
       '## Start here',
       `- [Find help](${SITE_URL}/find): search by need and place`,

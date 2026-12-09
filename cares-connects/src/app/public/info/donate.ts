@@ -17,7 +17,7 @@ export class Donate {
     inject(Seo).update({
       title: 'Donate · CARES Connects',
       description:
-        'Donate to CARES, a 501(c)(3) nonprofit. Your gift helps close the gap between available support services and the people who need them.',
+        'Donate to CARES, a California nonprofit. Your gift helps close the gap between available support services and the people who need them.',
       path: '/donate',
     });
   }

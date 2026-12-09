@@ -56,8 +56,8 @@ FAQ = [
     (
         ["who runs this", "who made this", "who is behind cares connects", "who are you guys", "who owns this",
          "is this a nonprofit", "is cares connects a nonprofit", "who is cares"],
-        "CARES Connects is run by Community Alliance of Resources Education and Support, a California 501(c)(3) "
-        "nonprofit. The team includes educators, veterans, and consultants.",
+        "CARES Connects is run by Community Alliance of Resources Education and Support, a California nonprofit "
+        "public benefit corporation. The team includes educators, veterans, and consultants.",
         "Site footer + About section",
     ),
     (
