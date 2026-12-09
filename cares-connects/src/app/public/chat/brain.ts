@@ -65,7 +65,7 @@ export class Brain {
           loaded('failed');
           resolve(false);
         } else if (m.id !== undefined) {
-          this.pending.get(m.id)?.(m.type === 'answer' ? String(m.text) : null);
+          this.pending.get(m.id)?.(m.type === 'answer' ? correctAnswer(String(m.text)) : null);
           this.pending.delete(m.id);
         }
       };
@@ -95,4 +95,13 @@ export class Brain {
       this.worker!.postMessage({ type: 'ask', id, q });
     });
   }
+}
+
+/**
+ * Fixes known-stale wording in the trained model's answers until it is retrained.
+ * The current weights still call CARES a 501(c)(3), which it isn't yet (no IRS determination).
+ * Remove once public/brain is retrained from the updated facts.py.
+ */
+export function correctAnswer(text: string): string {
+  return text.replace(/501\(c\)\(3\) nonprofit/g, 'nonprofit public benefit corporation');
 }
