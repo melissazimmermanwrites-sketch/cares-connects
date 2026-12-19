@@ -4,8 +4,8 @@
  * Sacramento. Skipped per her decisions: Placer ASOC transitional housing, Sacramento Self-Help Housing.
  * Sierra Community House is Placer only (her call); its site shows food and victim support but no
  * housing program, so it is not put in Shelter & Housing.
- * SCUSD and SCOE share a website domain with existing program listings (#329, #347), so those two
- * are allowed to share it; everything else stops on a name, EIN or domain match.
+ * Stops on a name, EIN or exact website match; a shared website domain (common for government and
+ * school programs) is printed as a NOTE to check in the dry run.
  *   npm run data -- scripts/data/w2-approvals-2026-12-18.mts            # dry run
  *   npm run data -- scripts/data/w2-approvals-2026-12-18.mts --apply    # make the changes
  */
@@ -211,8 +211,11 @@ for (const n of NEW) {
 }
 const all = await db.select({ id: resources.id, name: resources.name, ein: resources.ein, phone: resources.phone, website: resources.website, isActive: resources.isActive }).from(resources);
 for (const n of NEW) {
-  const hit = all.filter((r) => r.name.toLowerCase() === n.name.toLowerCase() || (n.ein && r.ein === n.ein) || (!n.sharedDomainOk && domain(r.website) === domain(n.website)));
+  const url = (u: string | null) => (u ?? '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '').toLowerCase();
+  const hit = all.filter((r) => r.name.toLowerCase() === n.name.toLowerCase() || (n.ein && r.ein === n.ein) || url(r.website) === url(n.website));
   if (hit.length) fail(`${n.name} already matches ${JSON.stringify(hit)}`);
+  // Government and school sites host many programs, so a shared domain is printed for review, not a stop.
+  for (const d of all.filter((r) => domain(r.website) === domain(n.website))) console.log(`NOTE ${n.name}: same domain as #${d.id} ${d.name} (${d.isActive ? 'active' : 'archived'})`);
   const phoneHit = n.phone ? all.filter((r) => digits(r.phone) === digits(n.phone)) : [];
   for (const p of phoneHit) console.log(`NOTE ${n.name}: shares phone with #${p.id} ${p.name} (${p.isActive ? 'active' : 'archived'})`);
 }
