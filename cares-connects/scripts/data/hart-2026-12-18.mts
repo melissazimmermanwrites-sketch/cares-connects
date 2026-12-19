@@ -18,7 +18,7 @@ import { categories, counties, discoveries, resourceCategories, resourceCounties
 const apply = process.argv.includes('--apply');
 const ACTOR = 'data-fix: hart-2026-12-18.mts';
 const now = new Date();
-const CHECKED = 'Checked Dec 18, 2026. Added at Melissa's request (Dec 18).';
+const CHECKED = 'Checked Dec 18, 2026. Added at the request of Melissa (Dec 18).';
 
 interface NewListing {
   name: string;
