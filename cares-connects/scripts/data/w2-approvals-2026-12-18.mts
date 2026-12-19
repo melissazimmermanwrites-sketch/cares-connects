@@ -236,7 +236,7 @@ for (const n of NEW) {
 
 // #313 Rebuilding Together Sacramento: add Shelter & Housing and tags (Melissa: "approved - add categories and tags as needed").
 const EDIT_ID = 313;
-const EDIT_TAGS = ['home repairs', 'homeowners', 'low income', 'aging in place'];
+const EDIT_TAGS = ['homeowners']; // #313 already has home repair, low income homeowners, aging in place
 const [r313] = await db.select().from(resources).where(eq(resources.id, EDIT_ID));
 if (!r313 || !r313.isActive || !/Rebuilding Together/.test(r313.name)) fail(`#${EDIT_ID} is not the expected active listing`);
 const [housing] = await db.select().from(categories).where(eq(categories.slug, 'shelter-and-housing'));
