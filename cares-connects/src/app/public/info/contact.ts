@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../../core/api';
 import { Seo } from '../../core/seo';
+import { SiteAnalytics } from '../../core/site-analytics';
 import { CONTACT_EMAIL, LINKS } from '../site-content';
 
 @Component({
@@ -17,6 +18,7 @@ export class Contact {
   private readonly api = inject(Api);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+  private readonly analytics = inject(SiteAnalytics);
 
   readonly links = LINKS;
   readonly email = CONTACT_EMAIL;
@@ -66,6 +68,7 @@ export class Contact {
     this.sending.set(true);
     try {
       await firstValueFrom(this.api.sendContactMessage({ ...this.form.getRawValue(), token: this.token }));
+      this.analytics.event('contact_submit');
       await this.router.navigate(['/contact/thanks']);
     } catch (err) {
       this.error.set(errorMessage(err));

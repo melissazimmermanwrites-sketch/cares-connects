@@ -1,4 +1,4 @@
-import { prefersNoTracking, reportedPath, analyticsPath, isTrackedPath } from './site-analytics';
+import { prefersNoTracking, reportedPath, analyticsPath, isTrackedPath, pageType, reportedCategory, resultBand, listingArea, isShortCode } from './site-analytics';
 
 describe('analyticsPath', () => {
   it('drops what people typed into search', () => {
@@ -56,5 +56,46 @@ describe('prefersNoTracking', () => {
   it('allows analytics otherwise', () => {
     expect(prefersNoTracking({ doNotTrack: null } as unknown as Navigator)).toBe(false);
     expect(prefersNoTracking(undefined)).toBe(false);
+  });
+});
+
+describe('event details', () => {
+  it('names the kind of page, never its address', () => {
+    expect(pageType('/')).toBe('home');
+    expect(pageType('/resource/12-placer-food-bank')).toBe('listing');
+    expect(pageType('/category/food')).toBe('category');
+    expect(pageType('/ca-placer-county')).toBe('county');
+    expect(pageType('/ca-sacramento-county/food')).toBe('county');
+    expect(pageType('/find')).toBe('search');
+    expect(pageType('/blog/help-paying-smud-pge-bills')).toBe('blog');
+    expect(pageType('/about')).toBe('other');
+  });
+
+  it('reports sensitive categories as other', () => {
+    expect(reportedCategory('food')).toBe('food');
+    expect(reportedCategory('domestic-violence-ipv')).toBe('other');
+    expect(reportedCategory('crisis-help-lines')).toBe('other');
+    expect(reportedCategory(undefined)).toBe('other');
+  });
+
+  it('spots crisis short codes', () => {
+    expect(isShortCode('988')).toBe(true);
+    expect(isShortCode('911')).toBe(true);
+    expect(isShortCode('Text 741741')).toBe(true);
+    expect(isShortCode('(916) 555-0100')).toBe(false);
+    expect(isShortCode(null)).toBe(false);
+  });
+
+  it('bands result counts', () => {
+    expect(resultBand(0)).toBe('0');
+    expect(resultBand(5)).toBe('1-5');
+    expect(resultBand(6)).toBe('6+');
+  });
+
+  it('names where a listing serves', () => {
+    expect(listingArea({ statewide: true, counties: [] })).toBe('statewide');
+    expect(listingArea({ counties: [{ slug: 'placer' }, { slug: 'sacramento' }] })).toBe('both');
+    expect(listingArea({ counties: [{ slug: 'placer' }] })).toBe('placer');
+    expect(listingArea({ counties: [] })).toBe('none');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resourceIdFromParam, resourceLink, resourceParam } from './slug';
+import { listingRedirect, resourceIdFromParam, resourceLink, resourceParam } from './slug';
 
 describe('resourceParam', () => {
   it('puts the id in front of the name', () => {
@@ -31,5 +31,23 @@ describe('resourceIdFromParam', () => {
     expect(resourceIdFromParam('abc')).toBeNaN();
     expect(resourceIdFromParam('12abc')).toBeNaN();
     expect(resourceIdFromParam('')).toBeNaN();
+  });
+});
+
+describe('listingRedirect', () => {
+  const listing = { id: 331, name: 'Sacramento County Behavioral Health Services Screening and Coordination (BHS-SAC)' };
+
+  it('leaves the current address alone', () => {
+    expect(listingRedirect('331-sacramento-county-behavioral-health-services-screening-and-coordination-bhs-sac', listing)).toBeNull();
+  });
+
+  it('sends an old name to the current address', () => {
+    expect(listingRedirect('331-sacramento-county-behavioral-health-services-24-7-mental-health-access-and-crisis-line', listing)).toBe(
+      '/resource/331-sacramento-county-behavioral-health-services-screening-and-coordination-bhs-sac',
+    );
+  });
+
+  it('sends a bare id link to the current address', () => {
+    expect(listingRedirect('331', listing)).toBe('/resource/331-sacramento-county-behavioral-health-services-screening-and-coordination-bhs-sac');
   });
 });

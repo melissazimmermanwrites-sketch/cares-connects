@@ -41,13 +41,13 @@
       <aside class="contact" [attr.aria-label]="'Contact ' + r.name">
         <div class="actions">
           @if (tel(); as href) {
-            <a mat-flat-button [href]="href"><mat-icon>call</mat-icon>Call {{ r.phone }}</a>
+            <a mat-flat-button [href]="href" (click)="track('call')"><mat-icon>call</mat-icon>Call {{ r.phone }}</a>
           }
           @if (r.website) {
-            <a mat-stroked-button [href]="r.website" target="_blank" rel="noopener"><mat-icon>language</mat-icon>Visit website<span class="visually-hidden"> (opens in a new tab)</span></a>
+            <a mat-stroked-button [href]="r.website" target="_blank" rel="noopener" (click)="track('website')"><mat-icon>language</mat-icon>Visit website<span class="visually-hidden"> (opens in a new tab)</span></a>
           }
           @if (map(); as href) {
-            <a mat-stroked-button [href]="href" target="_blank" rel="noopener"><mat-icon>directions</mat-icon>Get directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+            <a mat-stroked-button [href]="href" target="_blank" rel="noopener" (click)="track('directions')"><mat-icon>directions</mat-icon>Get directions<span class="visually-hidden"> (opens in a new tab)</span></a>
           }
         </div>
 
@@ -83,7 +83,7 @@
         @if (r.tags.length) {
           <section class="tags" aria-label="Tags">
             @for (t of r.tags; track t) {
-              <a class="pill" rel="nofollow" routerLink="/find" [queryParams]="{ q: t }">{{ t }}</a>
+              <button type="button" class="pill tag" (click)="searchTag(t)" [attr.aria-label]="'Search the directory for ' + t">{{ t }}</button>
             }
           </section>
         }

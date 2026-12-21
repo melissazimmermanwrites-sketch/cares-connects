@@ -32,7 +32,7 @@
       <h2 id="give-title">Choose an amount</h2>
       <div class="amounts">
         @for (option of options; track option.url) {
-          <a class="amount" [href]="option.url" target="_blank" rel="noopener">
+          <a class="amount" [href]="option.url" target="_blank" rel="noopener" (click)="track(option.label)">
             <span class="value">{{ option.label }}</span>
             <span class="kind">{{ option.note }}</span>
             <span class="visually-hidden"> (opens Stripe in a new tab)</span>

@@ -34,6 +34,46 @@ export function reportedPath(path: string): string {
   return path;
 }
 
+/** The kind of page, for event reports: never the page's own address. */
+export function pageType(path: string): string {
+  if (path === '/') return 'home';
+  if (path.startsWith('/resource/')) return 'listing';
+  if (path.startsWith('/category/')) return 'category';
+  if (/^\/ca-[a-z0-9-]+-county(\/|$)/.test(path)) return 'county';
+  if (path === '/find' || path.startsWith('/find/')) return 'search';
+  if (path === '/blog' || path.startsWith('/blog/')) return 'blog';
+  if (path === '/resources') return 'directory';
+  return 'other';
+}
+
+/** A category slug as Google may see it: everyday needs by name, everything else as "other". */
+export function reportedCategory(slug: string | null | undefined): string {
+  return slug && REPORTABLE_NEEDS.has(slug) ? slug : 'other';
+}
+
+/** "0", "1-5" or "6+": how many results a search showed, without the exact count. */
+export function resultBand(count: number): string {
+  if (count <= 0) return '0';
+  return count <= 5 ? '1-5' : '6+';
+}
+
+/** Where a listing serves: "both", one county's slug, "statewide" or "none". */
+export function listingArea(r: { statewide?: boolean; counties?: { slug: string }[] }): string {
+  if (r.statewide) return 'statewide';
+  const slugs = (r.counties ?? []).map((c) => c.slug);
+  if (slugs.length > 1) return 'both';
+  return slugs[0] ?? 'none';
+}
+
+/** 988, 911, 741741 and other short codes: crisis lines, which are never reported to Google. */
+export function isShortCode(phone: string | null | undefined): boolean {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  return digits.length > 0 && digits.length <= 6;
+}
+
+/** Event names this site sends. Key events in GA4: resource_action, list_org_submit, contact_submit, donate_click. */
+export type SiteEvent = 'resource_action' | 'list_org_submit' | 'contact_submit' | 'donate_click' | 'search_results';
+
 /**
  * True when the browser asks not to be tracked (Do Not Track or Global Privacy Control). The
  * privacy policy promises Google Analytics doesn't load for these visitors.
@@ -101,6 +141,29 @@ export class SiteAnalytics {
         .subscribe((e) => this.pageView(origin, analyticsPath(e.urlAfterRedirects)));
       // In case the first navigation finished before this ran.
       if (this.router.navigated) this.pageView(origin, analyticsPath(this.router.url));
+    } catch {
+      // Analytics is never worth breaking the site for.
+    }
+  }
+
+  /**
+   * Sends one event to Google Analytics, on the live site only, under the same rules as page views.
+   * Every event carries the generalized page address and a generic title, so no listing name,
+   * sensitive category or search words reach Google. Callers pass only counts, kinds and
+   * reportable categories: never a listing's name, id or web address, or anything a visitor typed.
+   * Crisis lines (988, 911) are never sent.
+   */
+  event(name: SiteEvent, params: Record<string, string | number> = {}): void {
+    if (!this.gtag) return;
+    try {
+      const win = this.document.defaultView;
+      const path = analyticsPath(this.router.url);
+      this.gtag('event', name, {
+        ...params,
+        page_type: pageType(path),
+        page_location: (win?.location.origin ?? '') + reportedPath(path),
+        page_title: 'CARES Connects',
+      });
     } catch {
       // Analytics is never worth breaking the site for.
     }

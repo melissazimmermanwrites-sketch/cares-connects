@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
+import { isShortCode, listingArea, reportedCategory, SiteAnalytics } from '../../core/site-analytics';
 import { type GoneListing, serviceAreaLabel } from '../../../shared/api-types';
 import { countyHub } from '../../../shared/county-hubs';
 import { resourceIdFromParam, resourceParam } from '../../../shared/slug';
@@ -25,6 +26,7 @@ export class ResourceDetail {
   private readonly seo = inject(Seo);
   private readonly router = inject(Router);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
+  private readonly analytics = inject(SiteAnalytics);
 
   readonly id = input.required<string>();
 
@@ -46,6 +48,19 @@ export class ResourceDetail {
     const r = this.listing();
     return r ? serviceAreaLabel(r) : '';
   });
+
+  /** Counts a call, website or directions tap on this page in Google Analytics (kind and category only). */
+  track(action: 'call' | 'website' | 'directions'): void {
+    const r = this.listing();
+    if (!r) return;
+    if (action === 'call' && isShortCode(r.phone)) return;
+    this.analytics.event('resource_action', { action, category: reportedCategory(r.categories[0]?.slug), area: listingArea(r) });
+  }
+
+  /** A tag searches the directory for that word. */
+  searchTag(tag: string): void {
+    void this.router.navigate(['/find'], { queryParams: { q: tag } });
+  }
 
   constructor() {
     effect(() => {
