@@ -172,10 +172,11 @@ export class SiteAnalytics {
   private pageView(origin: string, path: string): void {
     if (!this.gtag || path === this.lastPath || !isTrackedPath(path)) return;
     const reported = reportedPath(path);
-    // A page title names the need too ("Domestic Violence / IPV"), so generalized pages get a
-    // generic one.
-    const title = reported === path ? this.document.title : 'CARES Connects';
-    const params: Record<string, string> = { page_location: origin + reported, page_title: title };
+    // Always a generic title. A page title can name a need ("Domestic Violence / IPV") or a listing,
+    // and when the route changes Angular hasn't set the new title yet, so document.title here is
+    // still the PREVIOUS page's: leaving a listing sent that listing's name with the next page view
+    // (found Dec 20, 2026). Page addresses already say which page it was.
+    const params: Record<string, string> = { page_location: origin + reported, page_title: 'CARES Connects' };
     if (this.lastPath) params['page_referrer'] = origin + reportedPath(this.lastPath);
     this.lastPath = path;
     this.gtag('event', 'page_view', params);
