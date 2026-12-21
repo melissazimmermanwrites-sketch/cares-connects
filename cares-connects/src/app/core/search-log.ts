@@ -4,6 +4,7 @@ import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { PublicResource } from '../../shared/api-types';
 import { ANALYTICS_HOSTS, SEARCH_LOGGING } from '../public/site-content';
+import { resultBand, SiteAnalytics } from './site-analytics';
 
 /** Kept in this browser tab only, and gone when the tab closes. Never sent as an ID. */
 const VISIT_NEEDS_KEY = 'cc-visit-needs';
@@ -34,6 +35,7 @@ export function topCategories(results: PublicResource[], take = 10): string[] {
 export class SearchLog {
   private readonly http = inject(HttpClient);
   private readonly document = inject(DOCUMENT);
+  private readonly analytics = inject(SiteAnalytics);
   private readonly enabled =
     SEARCH_LOGGING &&
     isPlatformBrowser(inject(PLATFORM_ID)) &&
@@ -44,10 +46,12 @@ export class SearchLog {
   private lastKey = '';
 
   async logSearch(e: SearchLogEvent): Promise<void> {
-    if (!this.enabled) return;
     const key = JSON.stringify([e.q, e.county, e.category, e.source]);
     if (key === this.lastKey) return; // the same results shown again (back button, re-render)
     this.lastKey = key;
+    // Google Analytics gets only how many results showed (as a range), where and from what: never the words.
+    this.analytics.event('search_results', { result_band: resultBand(e.results.length), source: e.source, county: e.county ?? 'any' });
+    if (!this.enabled) return;
     try {
       const res = await firstValueFrom(
         this.http.post<{ id: number | null; needs: string[] }>('/api/events/search', {

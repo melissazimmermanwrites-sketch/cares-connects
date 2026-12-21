@@ -5,7 +5,7 @@ import { db } from './db/client';
 import { categories, resources } from './db/schema';
 import { livePostsForSitemap, mediaRouter } from './blog/routes';
 import { crawlerSearchBlock, shouldNoindex, wwwRedirect } from './robots';
-import { resourceIdFromParam, resourceParam } from '../shared/slug';
+import { listingRedirect, resourceIdFromParam, resourceParam } from '../shared/slug';
 import { mergedTarget } from './queries';
 import { COUNTY_HUBS, countyHub } from '../shared/county-hubs';
 import { publishedCountyCategories } from '../shared/county-category-content';
@@ -66,14 +66,30 @@ siteFiles.use(mediaRouter);
 siteFiles.use(legacyRedirects);
 
 /**
- * A listing archived as a duplicate sends its old address to the listing that was kept (301), so
- * links and search results carry over. Other archived listings render a 404 page that points to
- * similar help (see resource-detail).
+ * Listing addresses that aren't the listing's current one:
+ * - a renamed listing's old address (or a bare "12" link) gets a 301 to its current address, so
+ *   search engines keep one address per listing (Melissa, Dec 20, 2026);
+ * - a listing archived as a duplicate sends its old address to the listing that was kept (301), so
+ *   links and search results carry over. Other archived listings render a 404 page that points to
+ *   similar help (see resource-detail).
+ * One indexed read either way, the same as before.
  */
 siteFiles.get('/resource/:param', async (req, res, next) => {
   try {
-    const id = resourceIdFromParam(req.params['param'] ?? '');
+    const param = req.params['param'] ?? '';
+    const id = resourceIdFromParam(param);
     if (!Number.isFinite(id)) return next();
+    const [row] = await db
+      .select({ id: resources.id, name: resources.name, isActive: resources.isActive })
+      .from(resources)
+      .where(eq(resources.id, id));
+    if (!row) return next();
+    if (row.isActive) {
+      const to = listingRedirect(param, row);
+      if (!to) return next();
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.redirect(301, to);
+    }
     const target = await mergedTarget(id);
     if (!target) return next();
     res.set('Cache-Control', 'public, max-age=3600');

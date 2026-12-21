@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { SearchLog } from '../../core/search-log';
+import { isShortCode, listingArea, reportedCategory, SiteAnalytics } from '../../core/site-analytics';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -16,10 +17,14 @@ import { mapsUrl, telHref } from '../contact-links';
 export class ResourceCard {
   readonly resource = input.required<PublicResource>();
   private readonly searchLog = inject(SearchLog);
+  private readonly analytics = inject(SiteAnalytics);
 
   /** Counts a call, website or directions tap toward the search that showed this result. */
   track(action: 'call' | 'website' | 'directions'): void {
-    this.searchLog.trackAction(action, this.resource().id);
+    const r = this.resource();
+    this.searchLog.trackAction(action, r.id);
+    if (action === 'call' && isShortCode(r.phone)) return;
+    this.analytics.event('resource_action', { action, category: reportedCategory(r.categories[0]?.slug), area: listingArea(r) });
   }
 
   /** Show "Verified Mar 2026" when the listing has a verified date. */

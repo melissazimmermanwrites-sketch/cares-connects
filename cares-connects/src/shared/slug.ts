@@ -25,3 +25,14 @@ export function resourceIdFromParam(param: string): number {
   const match = /^(\d+)(?:-.*)?$/.exec(param);
   return match ? Number(match[1]) : NaN;
 }
+
+/**
+ * Where an address for an active listing should point, or null when it already is the listing's
+ * current address. A renamed listing keeps its id, so its old address still finds it; this sends
+ * that old address (and a bare "12" link) to the current one with a permanent redirect, so search
+ * engines move what they know about the old address to the new one instead of keeping both.
+ */
+export function listingRedirect(param: string, resource: { id: number; name: string }): string | null {
+  const current = resourceParam(resource);
+  return param === current ? null : `/resource/${current}`;
+}

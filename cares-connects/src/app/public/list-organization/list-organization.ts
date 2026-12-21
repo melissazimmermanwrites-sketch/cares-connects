@@ -21,6 +21,7 @@ import {
 } from '../../../shared/submissions';
 import { Api, errorMessage } from '../../core/api';
 import { Seo } from '../../core/seo';
+import { SiteAnalytics } from '../../core/site-analytics';
 
 interface TurnstileApi {
   render(el: HTMLElement, options: Record<string, unknown>): string;
@@ -40,6 +41,7 @@ export class ListOrganization implements OnDestroy {
   private readonly seo = inject(Seo);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+  private readonly analytics = inject(SiteAnalytics);
   private readonly document = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -192,6 +194,7 @@ export class ListOrganization implements OnDestroy {
     this.sending.set(true);
     try {
       await firstValueFrom(this.api.submitListing(input));
+      this.analytics.event('list_org_submit');
       await this.router.navigate(['/list-your-organization/thanks'], { state: { email: input.contactEmail } });
     } catch (err) {
       this.error.set(errorMessage(err));

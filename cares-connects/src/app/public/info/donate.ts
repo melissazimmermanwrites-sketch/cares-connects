@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Seo } from '../../core/seo';
+import { SiteAnalytics } from '../../core/site-analytics';
 import { DONATION_OPTIONS } from '../site-content';
 
 /** Copy from the old site's Donate page. Each amount opens a Stripe Payment Link; no payment runs through this site. */
@@ -12,6 +13,12 @@ import { DONATION_OPTIONS } from '../site-content';
 })
 export class Donate {
   readonly options = DONATION_OPTIONS;
+  private readonly analytics = inject(SiteAnalytics);
+
+  /** Counts a tap on an amount (the gift itself happens on Stripe). */
+  track(label: string): void {
+    this.analytics.event('donate_click', { amount: label });
+  }
 
   constructor() {
     inject(Seo).update({

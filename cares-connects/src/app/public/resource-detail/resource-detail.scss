@@ -83,8 +83,20 @@
   flex-wrap: wrap;
   gap: 6px;
 
-  a {
-    text-decoration: none;
+  // Tags search the directory when tapped. They're buttons rather than links so crawlers aren't
+  // sent to search pages they're kept off (Dec 20, 2026: 6,298 dead-end links in the Semrush audit).
+  .tag {
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
   }
 }
 
