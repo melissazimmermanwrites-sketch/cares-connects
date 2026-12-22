@@ -20,12 +20,13 @@ const now = new Date();
 
 const SERVICES =
   'Free indoor food distribution on the 4th Wednesday of the month, 6 to 8 PM. ' +
-  '2027 dates: January 27, February 24, March 24, April 28, May 26, June 23, July 28, August 25, September 22, October 27, November 24 and December 22.';
+  '2027 dates: January 27, February 24, March 24, April 28, May 26, June 23, July 28, August 25, September 22, October 27, November 24 and December 22. ' +
+  'Feeding the Foothills also runs a free drive-through food distribution at the church on the 2nd Wednesday of the month, 10 AM to noon.';
 const NOTES =
   'Call or text (530) 923-1849 with questions. Second phone: (916) 521-4533. ' +
-  'Partner agency of Feeding the Foothills (formerly Placer Food Bank), which also runs a drive-through food distribution on the 2nd Wednesday of the month, 10 AM to noon. Call or text for the drive-through location.';
+  'Partner agency of Feeding the Foothills (formerly Placer Food Bank).';
 const INTERNAL =
-  'Dec 22 2026: verified by email reply to Melissa from Lisa Ringelberg (wife of the pastor), with the 2027 schedule PDF. Confirmed: active Feeding the Foothills partner; own distribution 4th Wednesday 6 to 8 PM, indoors (we had curbside); FTF drive-through 2nd Wednesday 10 AM to noon, dates in the PDF. She says the listed number is the pastor, Cardin Ringelberg, and is correct (she did not say which of our two numbers; (916) 521-4533 not separately confirmed). Contact by phone or text; the church rarely checks email. Not stated: drive-through location. No other services mentioned.';
+  'Dec 22 2026: verified by email reply to Melissa from Lisa Ringelberg (wife of the pastor), with the 2027 schedule PDF. Confirmed: active Feeding the Foothills partner; own distribution 4th Wednesday 6 to 8 PM, indoors (we had curbside); FTF drive-through 2nd Wednesday 10 AM to noon, dates in the PDF. She says the listed number is the pastor, Cardin Ringelberg, and is correct (she did not say which of our two numbers; (916) 521-4533 not separately confirmed). Contact by phone or text; the church rarely checks email. Drive-through location (5721 10th St, the church) is from the Feeding the Foothills 2026 Free Food Distributions flyer, not her email. No other services mentioned.';
 
 console.log(`${apply ? 'APPLYING to' : 'Dry run against'} ${describeTarget(DATABASE_URL)}\n`);
 const [r] = await db.select().from(resources).where(eq(resources.id, ID));
