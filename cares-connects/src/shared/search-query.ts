@@ -67,7 +67,9 @@ const FILLER = new Set(
     'a an and the of to for in on at by with near me my i im we us our need needs needed want looking ' +
     'find where can get getting is are any some there here around nearby close local free help helping ' +
     'assistance assist services service program programs support resources resource county ca california ' +
-    'please how what who do does or pay paying afford cover covering am was be been have has had it its this that'
+    'please how what who do does or pay paying afford cover covering am was be been have has had it its this that ' +
+    // Urgency and pronouns: "need help asap paying my bills", "a therapist for him".
+    'asap urgent urgently immediately quickly soon now today tonight he him his she her hers they them their you your'
   ).split(' '),
 );
 
@@ -91,6 +93,11 @@ export interface ParsedSearch {
   /** Crisis wording: crisis lines go first. */
   crisis?: CrisisKind;
   /**
+   * The same search with run-together words split ("shut offnotice" → "shut off notice"),
+   * tried only when the words as typed match nothing, so "childcare" still finds "childcare".
+   */
+  split?: { terms: string[]; loose?: string[] };
+  /**
    * The search describes a situation ("i am hungry", "nowhere to sleep") rather than naming a
    * thing ("dentist"). Category listings count as real matches only for these.
    */
@@ -103,13 +110,31 @@ const PHRASES: [string, string][] = Object.entries(CHAT_PHRASES as Record<string
   .filter(([phrase]) => phrase.length > 0)
   .sort((a, b) => b[0].length - a[0].length);
 
+/**
+ * Utility names and words that mean bill help (Financial Aid), however they're typed: "pg&e",
+ * "pge", "smud", "shut off notice". normalizeSearch() already turns "pg&e" into "pge" and
+ * "shut off" into "shutoff".
+ */
+const UTILITY_WORDS = new Set(
+  'pge smud shutoff disconnect disconnection disconnected utility utilities electric electricity energy liheap heap reach energyhelp'.split(' '),
+);
+/** With a utility word, these mean someone is struggling with a bill, not just naming a company. */
+const BILL_TROUBLE = new Set('bill bills pay paying paid behind overdue late shutoff notice disconnect disconnected cant afford help asap'.split(' '));
+
 /** Categories implied by the wording, including crisis wording the phrase list doesn't cover. */
 export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind; situation?: boolean } {
-  const padded = ` ${normalizeSearch(text)} `;
+  const normalized = normalizeSearch(text);
+  const padded = ` ${normalized} `;
+  const split = ` ${canonical(splitRunOns(normalized))} `;
   const needs = new Set<string>();
   let situation = false;
+  const words = split.trim().split(' ');
+  if (words.some((w) => UTILITY_WORDS.has(w))) {
+    needs.add('financial-aid');
+    if (words.some((w) => BILL_TROUBLE.has(w))) situation = true;
+  }
   for (const [phrase, need] of PHRASES) {
-    if (padded.includes(` ${phrase} `)) {
+    if (padded.includes(` ${phrase} `) || split.includes(` ${phrase} `)) {
       needs.add(need);
       // A matched phrase of several words that aren't all words of a thing ("i am hungry",
       // "nowhere to sleep") describes a situation; "food bank" or "dentist" names a thing.
@@ -132,11 +157,60 @@ const SITUATION_WORDS = new Set(
 );
 
 export function normalizeSearch(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+  return canonical(
+    text
+      .toLowerCase()
+      .replace(/[’']/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim(),
+  );
+}
+
+/**
+ * One spelling for words people type several ways, applied to searches and listings alike:
+ * "PG&E", "PG and E" and "pge" all become "pge"; "shut-off" and "shut off" become "shutoff".
+ */
+function canonical(normalized: string): string {
+  return normalized.replace(/\bpg (?:and |n )?e\b/g, 'pge').replace(/\bshut off\b/g, 'shutoff');
+}
+
+/** Words that may be found run together in a search ("offnotice", "foodbank", "carseat"). */
+let RUN_ON_VOCAB: Set<string> | undefined;
+function runOnVocab(): Set<string> {
+  if (!RUN_ON_VOCAB) {
+    const words = [
+      ...PHRASES.flatMap(([phrase]) => phrase.split(' ')),
+      ...Object.values(NEED_SIGNALS).flatMap((list) => list.flatMap((p) => normalizeSearch(p).split(' '))),
+      ...'off notice bill bills shut electric gas water power energy light rent food bank pantry meal meals wheels shelter house housing home care senior seniors legal aid job jobs dental clinic car seat baby child health mental'.split(' '),
+    ];
+    // Short filler ("the", "for") never counts as a part, so "therapist" is never "the rapist".
+    RUN_ON_VOCAB = new Set(words.filter((w) => w.length >= 3 && (!FILLER.has(w) || w.length >= 4)));
+  }
+  return RUN_ON_VOCAB;
+}
+
+/** Splits a word into 2 or 3 known words, or returns undefined. */
+function splitWord(word: string, parts = 3): string[] | undefined {
+  const vocab = runOnVocab();
+  if (parts < 2 || word.length < 6) return undefined;
+  for (let i = word.length - 3; i >= 3; i--) {
+    const head = word.slice(0, i);
+    const tail = word.slice(i);
+    if (!vocab.has(head)) continue;
+    if (vocab.has(tail)) return [head, tail];
+    const rest = splitWord(tail, parts - 1);
+    if (rest) return [head, ...rest];
+  }
+  return undefined;
+}
+
+/** "shut offnotice" → "shut off notice". Words already known are left alone. */
+export function splitRunOns(normalized: string): string {
+  const vocab = runOnVocab();
+  return normalized
+    .split(' ')
+    .map((w) => (vocab.has(w) || /\d/.test(w) ? w : (splitWord(w)?.join(' ') ?? w)))
+    .join(' ');
 }
 
 /** "diapers" → "diaper", "pantries" → "pantr", "evicted" → "evict": a prefix that matches the forms of a word. */
@@ -173,6 +247,11 @@ export function parseSearch(input: string, options: { places?: boolean } = {}): 
   const result: ParsedSearch = { terms: wordsOf(text) };
   const loose = looseOf(text);
   if (loose.length) result.loose = loose;
+  const splitText = ` ${canonical(splitRunOns(text.trim()))} `;
+  if (splitText !== text) {
+    const splitLoose = looseOf(splitText);
+    result.split = { terms: wordsOf(splitText), ...(splitLoose.length ? { loose: splitLoose } : {}) };
+  }
   if (county) result.county = county;
   if (towns.length) result.towns = towns;
   if (options.places !== false) {
@@ -238,7 +317,7 @@ export const NEED_SIGNALS: Record<string, string[]> = {
   'suicide-prevention': ['suicide', '988', 'crisis'],
   'substance-abuse-and-recovery': ['detox', 'treatment', 'recovery'],
   legal: ['free legal', 'legal aid', 'legal help'],
-  'financial-aid': ['rent', 'utility', 'bill', 'bills'],
+  'financial-aid': ['rent', 'utility', 'bill', 'bills', 'pge', 'smud', 'energy bills', 'utility assistance', 'shutoff', 'heap', 'energyhelp'],
   'mental-health': ['counseling', 'therapy', 'mental health'],
 };
 
