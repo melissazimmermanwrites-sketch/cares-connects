@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: cares-connects/package-lock.json
       - run: npm ci
       - run: npm test -- --watch=false
+      - name: Icon font has every icon the site uses
+        run: npm run data -- scripts/check-icon-font.mts
       - run: npm run build
       - run: npx wrangler deploy
         env:
