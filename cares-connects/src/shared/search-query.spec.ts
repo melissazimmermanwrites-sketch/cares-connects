@@ -137,3 +137,26 @@ describe('utility bill searches (S2)', () => {
     expect(parseSearch('food pantry roseville').split).toBeUndefined();
   });
 });
+
+describe('seeker test set fixes (PR1)', () => {
+  it('reads common Spanish words as the English words listings use', () => {
+    expect(parseSearch('ayuda con comida').terms).toEqual(['food']);
+    expect(parseSearch('necesito ayuda con la renta').terms).toEqual(['rent']);
+    expect(parseSearch('clinica gratis sacramento')).toMatchObject({ terms: ['clinic'], county: 'sacramento' });
+    expect(parseSearch('abogado gratis inmigracion').terms).toEqual(['legal', 'immigration']);
+  });
+
+  it('matches everyday forms listings rarely use', () => {
+    expect(parseSearch('help for my autistic son').terms).toEqual(['autism', 'son']);
+    expect(needsFor('free clothes for job interview').needs).toContain('clothing');
+  });
+
+  it('knows situations people describe in the search box', () => {
+    expect(needsFor('sleeping in my car need somewhere safe')).toMatchObject({ needs: ['shelter-and-housing'], situation: true });
+    expect(needsFor('get paid to take care of my mom')).toMatchObject({ needs: ['in-home-help'], situation: true });
+  });
+
+  it('keeps admin search literal', () => {
+    expect(parseSearch('comida', { places: false }).terms).toEqual(['comida']);
+  });
+});

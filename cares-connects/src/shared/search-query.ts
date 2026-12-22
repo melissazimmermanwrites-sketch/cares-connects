@@ -69,9 +69,71 @@ const FILLER = new Set(
     'assistance assist services service program programs support resources resource county ca california ' +
     'please how what who do does or pay paying afford cover covering am was be been have has had it its this that ' +
     // Urgency and pronouns: "need help asap paying my bills", "a therapist for him".
-    'asap urgent urgently immediately quickly soon now today tonight he him his she her hers they them their you your'
+    'asap urgent urgently immediately quickly soon now today tonight he him his she her hers they them their you your ' +
+    'somewhere someone something ' +
+    // Spanish filler: "necesito ayuda con la renta".
+    'ayuda necesito necesita quiero busco buscando con la el los las de del para mi mis gratis gratuito gratuita por favor en un una y o cerca donde'
   ).split(' '),
 );
+
+/**
+ * Words a search may use for what listings call something else, applied to searches only:
+ * Spanish words for common needs, and everyday forms listings rarely use ("autistic" →
+ * "autism"). Listings in English then match. Matched whole words, after normalizing.
+ */
+const QUERY_WORDS: Record<string, string> = {
+  comida: 'food',
+  alimentos: 'food',
+  despensa: 'pantry',
+  renta: 'rent',
+  alquiler: 'rent',
+  vivienda: 'housing',
+  refugio: 'shelter',
+  albergue: 'shelter',
+  trabajo: 'job',
+  empleo: 'job',
+  clinica: 'clinic',
+  medico: 'doctor',
+  dentista: 'dentist',
+  abogado: 'legal',
+  inmigracion: 'immigration',
+  inmigrante: 'immigrant',
+  ropa: 'clothing',
+  panales: 'diapers',
+  luz: 'electric',
+  autistic: 'autism',
+  clothes: 'clothing',
+};
+
+/** Swaps the words in QUERY_WORDS. */
+function translateQuery(normalized: string): string {
+  return normalized
+    .split(' ')
+    .map((w) => QUERY_WORDS[w] ?? w)
+    .join(' ');
+}
+
+/**
+ * Search-only everyday phrases, added to the chat's list: how people describe a situation
+ * in the search box ("sleeping in my car", "get paid to take care of my mom").
+ */
+const SEARCH_PHRASES: Record<string, string> = {
+  'sleeping in my car': 'shelter-and-housing',
+  'living in my car': 'shelter-and-housing',
+  'sleep in my car': 'shelter-and-housing',
+  'safe to sleep': 'shelter-and-housing',
+  'take care of my mom': 'in-home-help',
+  'take care of my dad': 'in-home-help',
+  'take care of my mother': 'in-home-help',
+  'take care of my father': 'in-home-help',
+  'take care of my parent': 'in-home-help',
+  'take care of my parents': 'in-home-help',
+  'caring for my mom': 'in-home-help',
+  'caring for my dad': 'in-home-help',
+  'paid to take care': 'in-home-help',
+  'paid to care': 'in-home-help',
+  'paid caregiver': 'in-home-help',
+};
 
 /** Places outside our counties whose names contain one of ours ("west sacramento" is in Yolo). */
 const NOT_OURS = ['west sacramento'];
@@ -105,7 +167,7 @@ export interface ParsedSearch {
 }
 
 /** The chat's everyday phrases, normalized the same way as searches, longest first. */
-const PHRASES: [string, string][] = Object.entries(CHAT_PHRASES as Record<string, string>)
+const PHRASES: [string, string][] = Object.entries({ ...(CHAT_PHRASES as Record<string, string>), ...SEARCH_PHRASES })
   .map(([phrase, need]): [string, string] => [normalizeSearch(phrase), need])
   .filter(([phrase]) => phrase.length > 0)
   .sort((a, b) => b[0].length - a[0].length);
@@ -125,7 +187,8 @@ const BILL_TROUBLE = new Set('bill bills pay paying paid behind overdue late shu
 export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind; situation?: boolean } {
   const normalized = normalizeSearch(text);
   const padded = ` ${normalized} `;
-  const split = ` ${canonical(splitRunOns(normalized))} `;
+  const translated = ` ${translateQuery(normalized)} `;
+  const split = ` ${canonical(splitRunOns(translated.trim()))} `;
   const needs = new Set<string>();
   let situation = false;
   const words = split.trim().split(' ');
@@ -134,7 +197,7 @@ export function needsFor(text: string): { needs: string[]; crisis?: CrisisKind; 
     if (words.some((w) => BILL_TROUBLE.has(w))) situation = true;
   }
   for (const [phrase, need] of PHRASES) {
-    if (padded.includes(` ${phrase} `) || split.includes(` ${phrase} `)) {
+    if (padded.includes(` ${phrase} `) || translated.includes(` ${phrase} `) || split.includes(` ${phrase} `)) {
       needs.add(need);
       // A matched phrase of several words that aren't all words of a thing ("i am hungry",
       // "nowhere to sleep") describes a situation; "food bank" or "dentist" names a thing.
@@ -225,7 +288,7 @@ export function stem(word: string): string {
 }
 
 export function parseSearch(input: string, options: { places?: boolean } = {}): ParsedSearch {
-  let text = ` ${normalizeSearch(input)} `;
+  let text = ` ${options.places === false ? normalizeSearch(input) : translateQuery(normalizeSearch(input))} `;
   let county: string | undefined;
   const towns: string[] = [];
 
@@ -319,6 +382,8 @@ export const NEED_SIGNALS: Record<string, string[]> = {
   legal: ['free legal', 'legal aid', 'legal help'],
   'financial-aid': ['rent', 'utility', 'bill', 'bills', 'pge', 'smud', 'energy bills', 'utility assistance', 'shutoff', 'heap', 'energyhelp'],
   'mental-health': ['counseling', 'therapy', 'mental health'],
+  clothing: ['clothing', 'clothes', 'attire', 'clothing closet'],
+  'in-home-help': ['ihss', 'in home supportive', 'caregiver', 'caregivers', 'in home care'],
 };
 
 /** How many of the needs' signal phrases appear in the text (each phrase counted once, capped at 3). */

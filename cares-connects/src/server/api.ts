@@ -391,7 +391,9 @@ api.get(
     // 1c. A long search ("need help asap paying my pg&e and smud bills") doesn't need every word:
     //     when few listings have them all, add listings with at least half of them. They rank
     //     below full matches because they match fewer words.
-    if (terms.length >= 3 && found.length < FEW_WORD_MATCHES) {
+    //     Not for a described situation ("get paid to take care of my mom"): its wording already
+    //     names the category, which step 2 adds, and half-matches there are mostly noise.
+    if (terms.length >= 3 && found.length < FEW_WORD_MATCHES && !parsed.situation) {
       const seen = new Set(found.map((f) => f.r.id));
       const required = Math.max(2, Math.ceil(terms.length / 2));
       const most = (await fetch(await anyTermFilter(terms))).filter((f) => !seen.has(f.r.id) && f.hits >= required);
