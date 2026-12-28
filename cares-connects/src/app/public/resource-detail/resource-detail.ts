@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { listingTitle, postalAddress } from '../../../shared/listing-seo';
+import { listingDescription, listingTitle, postalAddress } from '../../../shared/listing-seo';
 import { Component, computed, effect, inject, input, RESPONSE_INIT } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -90,8 +90,8 @@ export class ResourceDetail {
       const r = this.listing();
       if (!r) return;
       this.seo.update({
-        title: listingTitle(r.name, r.categories[0]?.name),
-        description: r.services ?? r.mission ?? `${r.name}, listed in the CARES Connects directory.`,
+        title: listingTitle(r.name, r.categories[0]?.name, r),
+        description: listingDescription(r),
         path: `/resource/${resourceParam(r)}`,
         type: 'article',
         jsonLd: {
