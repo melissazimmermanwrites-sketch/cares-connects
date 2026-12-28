@@ -343,7 +343,8 @@ api.get(
       filters.push(inCategory(cat.id));
     }
 
-    const terms = parsed.terms;
+    let terms = parsed.terms;
+    let loose = parsed.loose;
     const needs = parsed.needs ?? [];
     const phrase = normalizeSearch(q).trim();
     const fetch = async (textFilter: SQL | undefined) => {
@@ -362,8 +363,8 @@ api.get(
         return {
           r,
           tags: tagMap.get(r.id) ?? [],
-          hits: countTerms(text, terms, parsed.loose),
-          nameHits: countTerms(r.name, terms, parsed.loose),
+          hits: countTerms(text, terms, loose),
+          nameHits: countTerms(r.name, terms, loose),
           // The whole search as typed appears in the name ("Sacramento Food Bank"). Place words
           // are taken out of the terms to filter by county, so without this a name that includes
           // the place loses to listings that merely mention food banks.
@@ -378,10 +379,26 @@ api.get(
 
     // 1. Listings with every word ("diapers" finds every listing that mentions diapers).
     type Found = Awaited<ReturnType<typeof fetch>>[number] & { match: SearchMatch };
-    let found: Found[] =
-      terms.length || !needs.length
-        ? (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length).map((f) => ({ ...f, match: 'words' as const }))
-        : [];
+    const allWords = async () =>
+      (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length).map((f) => ({ ...f, match: 'words' as const }));
+    let found: Found[] = terms.length || !needs.length ? await allWords() : [];
+    // 1b. Nothing as typed: try the words with run-ons split ("shut offnotice" → "shut off notice").
+    if (!found.length && parsed.split?.terms.length) {
+      terms = parsed.split.terms;
+      loose = parsed.split.loose;
+      found = await allWords();
+    }
+    // 1c. A long search ("need help asap paying my pg&e and smud bills") doesn't need every word:
+    //     when few listings have them all, add listings with at least half of them. They rank
+    //     below full matches because they match fewer words.
+    //     Not for a described situation ("get paid to take care of my mom"): its wording already
+    //     names the category, which step 2 adds, and half-matches there are mostly noise.
+    if (terms.length >= 3 && found.length < FEW_WORD_MATCHES && !parsed.situation) {
+      const seen = new Set(found.map((f) => f.r.id));
+      const required = Math.max(2, Math.ceil(terms.length / 2));
+      const most = (await fetch(await anyTermFilter(terms))).filter((f) => !seen.has(f.r.id) && f.hits >= required);
+      found = [...found, ...most.map((f) => ({ ...f, match: 'words' as const }))];
+    }
     // 2. When the words alone find little, add listings in the categories the wording points to
     //    ("i am hungry" → Food, "my husband hits me" → Domestic Violence and crisis lines).
     //    A plain word that already finds plenty ("diapers") isn't padded with a whole category.
