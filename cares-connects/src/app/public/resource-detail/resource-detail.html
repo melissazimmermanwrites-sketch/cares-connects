@@ -80,6 +80,7 @@
         @if (r.notes) {
           <section><h2>Good to know</h2><p>{{ r.notes }}</p></section>
         }
+        <app-related-guides [resource]="r.id" [categories]="categoryNames()" [counties]="countySlugs()" />
         @if (r.tags.length) {
           <section class="tags" aria-label="Tags">
             @for (t of r.tags; track t) {

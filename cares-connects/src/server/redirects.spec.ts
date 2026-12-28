@@ -30,3 +30,17 @@ describe('old LeadConnector addresses', () => {
     });
   });
 });
+
+describe('listings replaced by a guide', () => {
+  const guide = { status: 301, location: '/blog/get-paid-to-care-for-a-family-member-ihss' };
+
+  it('sends the combined IHSS listing to the IHSS guide, with or without its name', async () => {
+    expect(await get('/resource/181-in-home-supportive-services-ihss-placer-and-sacramento-counties')).toEqual(guide);
+    expect(await get('/resource/181')).toEqual(guide);
+  });
+
+  it('leaves other listings alone', async () => {
+    expect((await get('/resource/1810-another-listing')).status).toBe(404);
+    expect((await get('/resource/281')).status).toBe(404);
+  });
+});

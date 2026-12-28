@@ -24,6 +24,9 @@
           <p>No listings here for that county yet. Try “Both counties” or dial <a href="tel:211">211</a>.</p>
         }
       </div>
+      @if (category(); as c) {
+        <app-related-guides [categories]="[c.name]" [counties]="county() ? [county()] : []" />
+      }
     }
   }
 </div>

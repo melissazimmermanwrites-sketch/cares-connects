@@ -11,6 +11,7 @@ import { countyHub, hubFromSegment } from '../../../shared/county-hubs';
 import { resourceParam } from '../../../shared/slug';
 import { CATEGORY_ICONS } from '../find-help/find-help';
 import { ResourceCard } from '../resource-card/resource-card';
+import { RelatedGuides } from '../related-guides/related-guides';
 import { SITE_URL } from '../site-content';
 
 /** Categories where someone may be in danger: 911 and 988 go above the listings. */
@@ -36,7 +37,7 @@ function clip(text: string, max: number): string {
 /** One category in one county, e.g. /ca-placer-county/food. */
 @Component({
   selector: 'app-county-category',
-  imports: [RouterLink, MatIconModule, MatProgressBarModule, ResourceCard],
+  imports: [RelatedGuides, RouterLink, MatIconModule, MatProgressBarModule, ResourceCard],
   templateUrl: './county-category.html',
   styleUrl: './county-category.scss',
 })

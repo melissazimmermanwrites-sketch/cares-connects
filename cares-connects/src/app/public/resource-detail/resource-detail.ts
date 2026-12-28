@@ -13,11 +13,12 @@ import { type GoneListing, serviceAreaLabel } from '../../../shared/api-types';
 import { countyHub } from '../../../shared/county-hubs';
 import { resourceIdFromParam, resourceParam } from '../../../shared/slug';
 import { mapsUrl, telHref } from '../contact-links';
+import { RelatedGuides } from '../related-guides/related-guides';
 import { SITE_URL } from '../site-content';
 
 @Component({
   selector: 'app-resource-detail',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [RelatedGuides, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
   templateUrl: './resource-detail.html',
   styleUrl: './resource-detail.scss',
 })
@@ -44,6 +45,9 @@ export class ResourceDetail {
   });
   /** County hub pages for the counties the listing served. */
   readonly hubs = computed(() => (this.gone().gone?.counties ?? []).flatMap((c) => countyHub(c.slug) ?? []));
+  /** For the related guides. */
+  readonly categoryNames = computed(() => (this.listing()?.categories ?? []).map((c) => c.name));
+  readonly countySlugs = computed(() => (this.listing()?.counties ?? []).map((c) => c.slug));
   readonly area = computed(() => {
     const r = this.listing();
     return r ? serviceAreaLabel(r) : '';

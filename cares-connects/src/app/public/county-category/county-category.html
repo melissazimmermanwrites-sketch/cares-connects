@@ -103,6 +103,9 @@
 
     <!-- Next steps -->
     <section class="section">
+      @if (category(); as c) {
+        <div class="wrap"><app-related-guides [categories]="[c.name]" [counties]="[h.slug]" /></div>
+      }
       <div class="wrap cta-grid">
         <div class="cta sky">
           <h2 class="cc-heading">More help in {{ h.name }} County</h2>

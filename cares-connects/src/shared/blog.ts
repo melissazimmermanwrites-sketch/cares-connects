@@ -15,6 +15,12 @@ export interface PostSummary {
   publishedAt: string;
 }
 
+/** A link in the "Related guides" block. */
+export interface RelatedGuide {
+  slug: string;
+  title: string;
+}
+
 export interface PublicPost extends PostSummary {
   /** Rendered from Markdown on the server; raw HTML is escaped and unsafe links removed. */
   html: string;
