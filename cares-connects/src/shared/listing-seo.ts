@@ -54,29 +54,41 @@ export function listingTitle(name: string, category?: string, area: ListingArea 
   if (parts && area.counties.length === 1 && !area.statewide) {
     const county = `${area.counties[0].name} County`;
     const department = new RegExp(`^${county} (?:Health and Human Services|Department of|Behavioral Health|Public Health)`);
-    const title = `${bracketAcronym(parts.program)} in ${county}`;
-    if (department.test(parts.org) && !parts.program.includes(area.counties[0].name) && title.length <= TITLE_MAX) return withSite(title);
+    // A bare acronym ("BHS-SAC") means nothing without its department.
+    if (department.test(parts.org) && /\s/.test(parts.program) && !parts.program.includes(area.counties[0].name)) {
+      const where = ` in ${county}`;
+      return withSite(clipName(bracketAcronym(parts.program), TITLE_MAX - where.length) + where);
+    }
   }
 
   const named = area.counties.length > 0 && area.counties.every((c) => name.includes(c.name));
   const where = place && !named ? ` in ${place}` : '';
   const service = category && !(where && NOT_A_SERVICE.has(category)) ? `: ${category}` : '';
-  if (name.length + service.length + where.length <= TITLE_MAX) return withSite(name + service + where);
+  // Everything, then without the category, then the name alone: a whole name beats a cut one.
+  for (const t of [name + service + where, name + where, name]) if (t.length <= TITLE_MAX) return withSite(t);
 
-  // Too long: keep the place, or the category when there's no place to add.
-  const tail = where || service;
-  if (name.length + tail.length <= TITLE_MAX) return withSite(name + tail);
+  // Too long even alone. "(formerly ...)" and the like describe the organization; they don't name a program.
+  if (parts && DESCRIPTOR.test(parts.program)) return listingTitle(parts.org, category, area);
+  const tails = [where, service, ''].filter((t, n, all) => all.indexOf(t) === n);
   if (parts) {
     const program = ` (${parts.program})`;
-    const MIN_ORG = 12;
-    const room = TITLE_MAX - tail.length - program.length;
-    if (room >= MIN_ORG) return `${clip(parts.org, room)}${program}${tail}`;
-    if (name.length <= TITLE_MAX) return name;
+    const MIN_ORG = 24;
+    for (const tail of tails) {
+      const room = TITLE_MAX - tail.length - program.length;
+      if (room >= MIN_ORG) return `${clipName(parts.org, room)}${program}${tail}`;
+    }
     // A program name too long to fit beside the organization: lead with the program.
-    return `${clip(`${parts.program}, ${parts.org}`, TITLE_MAX - tail.length)}${tail}`;
+    const tail = tails[0];
+    const lead = `${parts.program}, ${parts.org}`;
+    return `${clipName(lead, TITLE_MAX - tail.length)}${tail}`;
   }
-  return `${clip(name, TITLE_MAX - tail.length)}${tail}`;
+  return `${clipName(name, TITLE_MAX - tails[0].length)}${tails[0]}`;
 }
+
+const DESCRIPTOR = /^(?:formerly|former|administered by|answered locally|hosted by|a program of|with|incl\.?|including|nonprofit)\b/i;
+
+/** clip() that doesn't leave a joining word or symbol before the ellipsis ("Housing &…"). */
+const clipName = (text: string, max: number) => clip(text, max).replace(/(?:[\s,;:/+&-]+(?:and|of|the|for|in|with|a)?)+\u2026$/i, '\u2026');
 
 /** Longest description search results show. */
 export const DESCRIPTION_MAX = 158;
