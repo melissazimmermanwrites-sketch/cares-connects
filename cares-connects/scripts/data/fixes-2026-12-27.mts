@@ -47,11 +47,11 @@ for (const l of LISTINGS) {
   }
   const set: Record<string, string> = {};
   for (const f of l.fields) {
-    if (row[f] === `(916) ${OLD}`) set[f] = `(916) ${NEW}`;
+    if ((row[f] ?? '').startsWith(`(916) ${OLD}`)) set[f] = row[f]!.replace(OLD, NEW);
     else console.log(`  SKIP #${l.id} ${f}: current value differs: ${JSON.stringify(row[f])}`);
   }
   console.log(`#${l.id} ${row.name}`);
-  for (const [f, v] of Object.entries(set)) console.log(`  ${f}: BEFORE (916) ${OLD}  AFTER ${v}`);
+  for (const [f, v] of Object.entries(set)) console.log(`  ${f}: BEFORE ${row[f as 'phone' | 'contactPhone']}  AFTER ${v}`);
   if (apply && Object.keys(set).length) await db.update(resources).set({ ...set, updatedBy: BY, updatedAt: new Date() }).where(eq(resources.id, l.id));
 }
 
