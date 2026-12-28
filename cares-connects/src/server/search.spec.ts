@@ -1,4 +1,4 @@
-import { ftsPhrase, MIN_INDEXED_SEARCH } from './queries';
+import { ftsPhrase, MIN_INDEXED_SEARCH, TERM_SPELLINGS } from './queries';
 
 describe('ftsPhrase', () => {
   it('wraps the term as one phrase', () => {
@@ -17,5 +17,12 @@ describe('ftsPhrase', () => {
 describe('MIN_INDEXED_SEARCH', () => {
   it('matches the trigram tokenizer, which needs 3 characters', () => {
     expect(MIN_INDEXED_SEARCH).toBe(3);
+  });
+});
+
+describe('TERM_SPELLINGS', () => {
+  it('finds listings that write PG&E or shut-off the usual ways', () => {
+    expect(TERM_SPELLINGS['pge']).toContain('pg&e');
+    expect(TERM_SPELLINGS['shutoff']).toEqual(expect.arrayContaining(['shut-off', 'shut off']));
   });
 });

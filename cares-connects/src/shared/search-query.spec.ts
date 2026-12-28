@@ -1,4 +1,4 @@
-import { matchesAllTerms, needsFor, parseSearch, stem } from './search-query';
+import { matchesAllTerms, needsFor, normalizeSearch, parseSearch, splitRunOns, stem } from './search-query';
 
 describe('parseSearch', () => {
   it('turns a typed place into a county and drops filler words', () => {
@@ -99,5 +99,64 @@ describe('needsFor', () => {
 
   it('finds nothing in a plain search for a thing', () => {
     expect(needsFor('xyzzy').needs).toEqual([]);
+  });
+});
+
+describe('utility bill searches (S2)', () => {
+  it('spells PG&E and shut off one way, in searches and listings alike', () => {
+    expect(normalizeSearch('PG&E')).toBe('pge');
+    expect(normalizeSearch('pg and e bill')).toBe('pge bill');
+    expect(normalizeSearch('Shut-off notice')).toBe('shutoff notice');
+    expect(normalizeSearch('shut off prevention')).toBe('shutoff prevention');
+    expect(normalizeSearch('PG&E and SMUD customers')).toBe('pge and smud customers');
+  });
+
+  it('drops urgency words, so a long sentence keeps only the words that matter', () => {
+    expect(parseSearch('Need help asap paying my pg&e and smud bills').terms).toEqual(['pge', 'smud', 'bill']);
+  });
+
+  it('points utility names to Financial Aid, as a situation when a bill is the trouble', () => {
+    expect(needsFor('Need help asap paying my pg&e and smud bills')).toMatchObject({ needs: ['financial-aid'], situation: true });
+    expect(needsFor('Pge shut offnotice')).toMatchObject({ needs: ['financial-aid'], situation: true });
+    expect(needsFor('smud').needs).toEqual(['financial-aid']);
+    expect(needsFor('smud').situation).toBeUndefined();
+  });
+
+  it('splits run-together words as a second try', () => {
+    expect(splitRunOns('pge shut offnotice')).toBe('pge shut off notice');
+    expect(parseSearch('Pge shut offnotice')).toMatchObject({
+      terms: ['pge', 'shut', 'offnotice'],
+      split: { terms: ['pge', 'shutoff', 'notice'] },
+    });
+    expect(splitRunOns('foodbank')).toBe('food bank');
+  });
+
+  it('leaves known words and short filler alone', () => {
+    expect(splitRunOns('therapist')).toBe('therapist');
+    expect(splitRunOns('diapers')).toBe('diapers');
+    expect(parseSearch('food pantry roseville').split).toBeUndefined();
+  });
+});
+
+describe('seeker test set fixes (PR1)', () => {
+  it('reads common Spanish words as the English words listings use', () => {
+    expect(parseSearch('ayuda con comida').terms).toEqual(['food']);
+    expect(parseSearch('necesito ayuda con la renta').terms).toEqual(['rent']);
+    expect(parseSearch('clinica gratis sacramento')).toMatchObject({ terms: ['clinic'], county: 'sacramento' });
+    expect(parseSearch('abogado gratis inmigracion').terms).toEqual(['legal', 'immigration']);
+  });
+
+  it('matches everyday forms listings rarely use', () => {
+    expect(parseSearch('help for my autistic son').terms).toEqual(['autism', 'son']);
+    expect(needsFor('free clothes for job interview').needs).toContain('clothing');
+  });
+
+  it('knows situations people describe in the search box', () => {
+    expect(needsFor('sleeping in my car need somewhere safe')).toMatchObject({ needs: ['shelter-and-housing'], situation: true });
+    expect(needsFor('get paid to take care of my mom')).toMatchObject({ needs: ['in-home-help'], situation: true });
+  });
+
+  it('keeps admin search literal', () => {
+    expect(parseSearch('comida', { places: false }).terms).toEqual(['comida']);
   });
 });

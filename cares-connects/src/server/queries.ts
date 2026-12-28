@@ -90,21 +90,29 @@ export function ftsPhrase(term: string): string {
 export async function termsFilter(terms: string[]): Promise<SQL | undefined> {
   if (!terms.length) return undefined;
   const indexed = await hasSearchIndex();
-  return and(
-    ...terms.map((t) =>
-      [...t].length >= MIN_INDEXED_SEARCH && indexed
-        ? sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(t)})`
-        : scanFilter(t),
-    ),
-  );
+  return and(...terms.map((t) => termFilter(t, indexed)));
 }
 
 /** Listings matching at least one term: the fallback when no listing matches them all. */
 export async function anyTermFilter(terms: string[]): Promise<SQL | undefined> {
   if (!terms.length) return undefined;
   const indexed = await hasSearchIndex();
+  return or(...terms.map((t) => termFilter(t, indexed)));
+}
+
+/**
+ * How a search term may be written in a listing. Searches are normalized to one spelling
+ * ("pg&e" → "pge", "shut off" → "shutoff"), but listing text is stored as written.
+ */
+export const TERM_SPELLINGS: Record<string, string[]> = {
+  pge: ['pge', 'pg&e', 'pg & e', 'pg and e'],
+  shutoff: ['shutoff', 'shut-off', 'shut off'],
+};
+
+function termFilter(term: string, indexed: boolean): SQL | undefined {
+  const spellings = TERM_SPELLINGS[term] ?? [term];
   return or(
-    ...terms.map((t) =>
+    ...spellings.map((t) =>
       [...t].length >= MIN_INDEXED_SEARCH && indexed
         ? sql`${resources.id} in (select rowid from resources_fts where resources_fts match ${ftsPhrase(t)})`
         : scanFilter(t),
