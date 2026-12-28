@@ -9,6 +9,7 @@ import { breadcrumbJsonLd, Seo } from '../../core/seo';
 import { isPublishedCountyCategory } from '../../../shared/county-category-content';
 import { countyHub, hubFromSegment } from '../../../shared/county-hubs';
 import { CATEGORY_ICONS } from '../find-help/find-help';
+import { RelatedGuides } from '../related-guides/related-guides';
 import { SITE_URL } from '../site-content';
 
 /** Icon circle colours, in the order the home page uses them, repeated down the grid. */
@@ -17,7 +18,7 @@ const TILE_COLORS = ['navy', 'blue', 'orange', 'green', 'yellow', 'sky'];
 /** A county's landing page, e.g. /ca-placer-county: a pointer to the categories, crisis lines, and every category with its count. */
 @Component({
   selector: 'app-county-hub',
-  imports: [RouterLink, MatIconModule, MatProgressBarModule],
+  imports: [RelatedGuides, RouterLink, MatIconModule, MatProgressBarModule],
   templateUrl: './county-hub.html',
   styleUrl: './county-hub.scss',
 })

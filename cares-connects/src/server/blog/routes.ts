@@ -18,6 +18,8 @@ import {
   type PostSummary,
   type PublicPost,
 } from '../../shared/blog';
+import { linkedListings, relatedGuides, type GuideCandidate } from '../../shared/related-guides';
+import { cached } from '../cache';
 import { slugify } from '../../shared/slug';
 import { renderMarkdown } from './markdown';
 import { detectImageType, MAX_IMAGE_BYTES } from './media';
@@ -158,6 +160,25 @@ blogRouter.get(
       counts.set(key, entry);
     }
     const body = [...counts.values()].sort((a, b) => a.name.localeCompare(b.name));
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(body);
+  }),
+);
+
+/** What the "Related guides" picker needs, for every live post, newest first. Kept in memory: nearly every page asks. */
+const guideCandidates = () =>
+  cached('guide-candidates', 10 * 60 * 1000, async (): Promise<GuideCandidate[]> => {
+    const rows = await db.select().from(blogPosts).where(isLive()).orderBy(desc(blogPosts.publishedAt), desc(blogPosts.id));
+    return rows.map((p) => ({ slug: p.slug, title: p.title, description: p.description, categories: p.categories, links: linkedListings(p.body) }));
+  });
+
+/** Guides for a listing, category or county page. Lists are separated by |. Before /:slug so it isn't read as a slug. */
+blogRouter.get(
+  '/related',
+  handle(async (req, res) => {
+    const list = (v: unknown) => queryText(v, 600).split('|').filter(Boolean);
+    const resource = Number(queryText(req.query['resource'], 12)) || undefined;
+    const body = relatedGuides(await guideCandidates(), { resource, categories: list(req.query['category']), counties: list(req.query['county']) });
     res.set('Cache-Control', 'public, max-age=60');
     res.json(body);
   }),

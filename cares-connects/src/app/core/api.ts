@@ -27,7 +27,7 @@ import type {
   VerificationState,
 } from '../../shared/submissions';
 import type { ContactInput, ContactMessageRow, ContactStatus, ContactSummary } from '../../shared/contact';
-import type { AdminPost, AdminPostRow, BlogCategory, PostInput, PostSummary, PublicPost } from '../../shared/blog';
+import type { AdminPost, AdminPostRow, BlogCategory, PostInput, PostSummary, PublicPost, RelatedGuide } from '../../shared/blog';
 import type { NeedsReport } from '../../shared/needs-report';
 
 /** Turns an API error into a sentence safe to show the user. */
@@ -163,6 +163,9 @@ export class Api {
 
   postCategories() {
     return this.http.get<BlogCategory[]>('/api/posts/categories');
+  }
+  relatedGuides(query: { resource?: number; category?: string; county?: string }) {
+    return this.http.get<RelatedGuide[]>('/api/posts/related', { params: toParams(query) });
   }
   post(slug: string) {
     return this.http.get<PublicPost>(`/api/posts/${encodeURIComponent(slug)}`);

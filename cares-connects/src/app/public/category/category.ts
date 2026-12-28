@@ -8,13 +8,14 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { breadcrumbJsonLd, Seo } from '../../core/seo';
 import { resourceParam } from '../../../shared/slug';
+import { RelatedGuides } from '../related-guides/related-guides';
 import { SITE_URL } from '../site-content';
 import { CountyFilter } from '../county-filter';
 import { ResourceCard } from '../resource-card/resource-card';
 
 @Component({
   selector: 'app-category',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, CountyFilter, ResourceCard],
+  imports: [RelatedGuides, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, CountyFilter, ResourceCard],
   templateUrl: './category.html',
   styleUrl: './category.scss',
 })
