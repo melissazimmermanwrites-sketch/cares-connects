@@ -71,8 +71,8 @@ export const CASES: Case[] = [
     q: 'food foresthill',
     min: 2,
     includeAny: ['Lord Sabaoth'],
-    within: 2,
-    note: 'Small foothill town (Auburn Interfaith also serves Foresthill)',
+    within: 3,
+    note: 'Small foothill town (Auburn Interfaith and Feeding the Foothills also serve Foresthill)',
   },
   {
     q: 'help paying rent sacramento',
