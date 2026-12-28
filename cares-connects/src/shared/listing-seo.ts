@@ -68,7 +68,7 @@ export function listingTitle(name: string, category?: string, area: ListingArea 
   for (const t of [name + service + where, name + where, name]) if (t.length <= TITLE_MAX) return withSite(t);
 
   // Too long even alone. "(formerly ...)" and the like describe the organization; they don't name a program.
-  if (parts && DESCRIPTOR.test(parts.program)) return listingTitle(parts.org, category, area);
+  if (parts && (DESCRIPTOR.test(parts.program) || /^[a-z]/.test(parts.program))) return listingTitle(parts.org, category, area);
   const tails = [where, service, ''].filter((t, n, all) => all.indexOf(t) === n);
   if (parts) {
     const program = ` (${parts.program})`;
@@ -77,7 +77,10 @@ export function listingTitle(name: string, category?: string, area: ListingArea 
       const room = TITLE_MAX - tail.length - program.length;
       if (room >= MIN_ORG) return `${clipName(parts.org, room)}${program}${tail}`;
     }
-    // A program name too long to fit beside the organization: lead with the program.
+    // Both long: a short organization keeps its name in front of a shortened program...
+    const programRoom = TITLE_MAX - parts.org.length - 3;
+    if (programRoom >= 28) return `${parts.org} (${clipName(parts.program, programRoom)})`;
+    // ...otherwise lead with the program.
     const tail = tails[0];
     const lead = `${parts.program}, ${parts.org}`;
     return `${clipName(lead, TITLE_MAX - tail.length)}${tail}`;

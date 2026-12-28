@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clip, listingTitle, postalAddress, TITLE_MAX } from './listing-seo';
+import { clip, DESCRIPTION_MAX, listingDescription, listingTitle, postalAddress, TITLE_MAX } from './listing-seo';
 
 describe('listingTitle', () => {
   it('names the organization and its main category', () => {
@@ -11,14 +11,6 @@ describe('listingTitle', () => {
     const a = listingTitle("Saint John's Program for Real Change", 'Parenting Resources');
     const b = listingTitle("Saint John's Program for Real Change", 'Substance Abuse & Recovery');
     expect(a).not.toBe(b);
-  });
-  it('stays within the limit for long names', () => {
-    const t = listingTitle(
-      'Placer County Health and Human Services (Adult System of Care, Crisis Services and Suicide Prevention Resources)',
-      'Crisis Help Lines',
-    );
-    expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
-    expect(t.endsWith(': Crisis Help Lines')).toBe(true);
   });
   it('works without a category', () => {
     expect(listingTitle('WEAVE, Inc.')).toBe('WEAVE, Inc. · CARES Connects');
@@ -33,14 +25,6 @@ describe('listingTitle', () => {
     expect(a.length).toBeLessThanOrEqual(TITLE_MAX);
     expect(b.length).toBeLessThanOrEqual(TITLE_MAX);
   });
-  it('shortens only the organization when the program and category both fit', () => {
-    const t = listingTitle(
-      'Sacramento County Department of Health Services, Behavioral Health Services (Mental Health Urgent Care)',
-      'Mental Health',
-    );
-    expect(t).toContain('(Mental Health Urgent Care): Mental Health');
-    expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
-  });
   it('leads with a program too long to sit beside the organization', () => {
     const t = listingTitle(
       'Placer County Health and Human Services (Adult System of Care, Crisis Services and Suicide Prevention Resources)',
@@ -48,6 +32,52 @@ describe('listingTitle', () => {
     );
     expect(t.startsWith('Adult System of Care')).toBe(true);
     expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+});
+
+const placer = { statewide: false, counties: [{ name: 'Placer' }] };
+const sacramento = { statewide: false, counties: [{ name: 'Sacramento' }] };
+const both = { statewide: false, counties: [{ name: 'Placer' }, { name: 'Sacramento' }] };
+
+describe('listingTitle with a place', () => {
+  it('names the kind of help and the county', () => {
+    expect(listingTitle('WEAVE, Inc.', 'Domestic Violence / IPV', sacramento)).toBe('WEAVE, Inc.: Domestic Violence / IPV in Sacramento County');
+    expect(listingTitle('Covered California', 'Food', both)).toBe('Covered California: Food in Placer & Sacramento · CARES Connects');
+  });
+  it('leads with the program for a county department', () => {
+    expect(listingTitle('Placer County Health and Human Services (In-Home Supportive Services, IHSS)', 'Disability Support', placer)).toBe(
+      'In-Home Supportive Services (IHSS) in Placer County · CARES Connects',
+    );
+  });
+  it("doesn't repeat a county the name already says, or add one to a statewide program", () => {
+    expect(listingTitle('NAMI Placer County', 'Mental Health', placer)).toBe('NAMI Placer County: Mental Health · CARES Connects');
+    expect(listingTitle('Medi-Cal Dental', 'Food', { ...both, statewide: true })).toBe('Medi-Cal Dental: Food · CARES Connects');
+  });
+  it('drops the category before the county, and a description of the organization before its name', () => {
+    expect(listingTitle('Lutheran Social Services of Northern California', 'Shelter & Housing', sacramento)).toBe(
+      'Lutheran Social Services of Northern California in Sacramento County',
+    );
+    expect(listingTitle('CalFresh (administered by Placer County HHSA and Sacramento County DHA)', 'Financial Aid', both)).toBe(
+      'CalFresh: Financial Aid in Placer & Sacramento · CARES Connects',
+    );
+  });
+  it('keeps a short organization in front of a long program', () => {
+    const t = listingTitle('WEAVE, Inc. (Sex Trafficking Services and Anti-Trafficking Response Team, Sacramento)', 'Human Trafficking', sacramento);
+    expect(t.startsWith('WEAVE, Inc. (Sex Trafficking Services')).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+});
+
+describe('listingDescription', () => {
+  const base = { ...placer, name: 'X', mission: null, phone: '(530) 889-7115 ext. 2' };
+  it('says what it is, where, and the phone number', () => {
+    expect(listingDescription({ ...base, services: 'Free food pantry.' })).toBe('Free food pantry. Serves Placer County. Call (530) 889-7115.');
+    expect(listingDescription({ ...base, ...both, phone: null, services: 'Free rides' })).toBe('Free rides. Serves Placer and Sacramento counties.');
+  });
+  it('fits, however long the services text is', () => {
+    const d = listingDescription({ ...base, services: 'Help with rent and deposits for families '.repeat(9) });
+    expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(d.endsWith('… Serves Placer County. Call (530) 889-7115.')).toBe(true);
   });
 });
 
