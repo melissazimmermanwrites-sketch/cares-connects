@@ -79,7 +79,7 @@ export function listingTitle(name: string, category?: string, area: ListingArea 
     }
     // Both long: a short organization keeps its name in front of a shortened program...
     const programRoom = TITLE_MAX - parts.org.length - 3;
-    if (programRoom >= 28) return `${parts.org} (${clipName(parts.program, programRoom)})`;
+    if (programRoom >= 30) return `${parts.org} (${clipName(parts.program, programRoom)})`;
     // ...otherwise lead with the program.
     const tail = tails[0];
     const lead = `${parts.program}, ${parts.org}`;
