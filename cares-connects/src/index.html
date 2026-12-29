@@ -14,10 +14,39 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://caresconnects.org/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Headings: Montserrat from this site, fetched first. Until it loads, Arial or Roboto stands in,
+         sized to take up the same space so the page doesn't jump (SEO1b). -->
+    <link rel="preload" href="/fonts/montserrat-700-800-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'Montserrat';
+        font-weight: 700 800;
+        font-display: swap;
+        src: url('/fonts/montserrat-700-800-v1.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Montserrat Fallback';
+        font-weight: 700 800;
+        src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+        size-adjust: 109.38%;
+        ascent-override: 88.5%;
+        descent-override: 22.95%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Montserrat Fallback Android';
+        font-weight: 700 800;
+        src: local('Roboto Bold'), local('Roboto-Bold');
+        size-adjust: 117%;
+        ascent-override: 82.74%;
+        descent-override: 21.45%;
+        line-gap-override: 0%;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
     <link

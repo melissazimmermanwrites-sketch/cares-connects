@@ -18,7 +18,7 @@
   --cc-blue-text: #1669a3;
   --cc-orange-text: #b33d1e;
   --cc-ink: #1f2a37;
-  --cc-heading-font: 'Montserrat', 'Nunito Sans', sans-serif;
+  --cc-heading-font: 'Montserrat', 'Montserrat Fallback', 'Montserrat Fallback Android', 'Nunito Sans', sans-serif;
   --cc-rainbow: linear-gradient(
     90deg,
     var(--cc-navy-deep) 0 16.66%,
@@ -41,7 +41,7 @@ html {
       ),
       typography: (
         plain-family: 'Nunito Sans',
-        brand-family: 'Montserrat',
+        brand-family: "'Montserrat', 'Montserrat Fallback', 'Montserrat Fallback Android', sans-serif",
       ),
       density: 0,
     )

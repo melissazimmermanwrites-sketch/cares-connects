@@ -265,6 +265,18 @@ async function siteChecks(base: string): Promise<number> {
         return r.ok && (await r.text()).startsWith('# CARES Connects') ? null : `HTTP ${r.status}`;
       },
     ],
+    [
+      'the heading font a page preloads is served from this site',
+      async () => {
+        const path = /<link rel="preload" href="(\/fonts\/[^"]+)"/.exec(await (await fetch(`${base}/`)).text())?.[1];
+        if (!path) return 'no font preload in the home page';
+        const r = await fetch(`${base}${path}`);
+        const type = r.headers.get('content-type') ?? '';
+        const cache = r.headers.get('cache-control') ?? '';
+        if (!r.ok || !type.includes('font')) return `HTTP ${r.status}, ${type}`;
+        return cache.includes('immutable') ? null : `Cache-Control: ${cache}`;
+      },
+    ],
   ];
   let failed = 0;
   for (const [name, run] of checks) {
