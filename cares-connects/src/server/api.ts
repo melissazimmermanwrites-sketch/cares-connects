@@ -46,8 +46,8 @@ import type {
 import { DIRECTORY_PAGE_SIZE, serviceAreaLabel } from '../shared/api-types';
 import { slugify } from '../shared/slug';
 import { exportCsv, exportWorkbook } from './export';
-import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, inCategory, mergedTarget, OUTER_CATEGORY_ID, servesCounty, tagsFor, termsFilter } from './queries';
-import { countTerms, normalizeSearch, parseSearch, signalScore } from '../shared/search-query';
+import { adminWhere, anyTermFilter, categoriesFor, countiesFor, inAnyCategory, hasPhone, inCategory, mergedTarget, OUTER_CATEGORY_ID, phoneFilter, servesCounty, tagsFor, termsFilter } from './queries';
+import { countTerms, normalizeSearch, parseSearch, phoneSearch, signalScore } from '../shared/search-query';
 import type { GoneListing, SearchMatch } from '../shared/api-types';
 import { logAction, logSearch, needsCsv, needsReport } from './search-log';
 import { isCrawler } from './robots';
@@ -327,16 +327,18 @@ api.get(
     const q = String(req.query['q'] ?? '');
     // "diapers in roseville" searches for diapers in Placer County. A county picked in the
     // dropdown wins over a place typed in the search.
-    const parsed = parseSearch(q);
-    const county = String(req.query['county'] ?? '') || parsed.county || '';
+    let parsed = parseSearch(q);
     const categorySlug = String(req.query['category'] ?? '');
 
     const filters: (SQL | undefined)[] = [eq(resources.isActive, true)];
-    if (county) {
+    const countyFilter = async (typed: string | undefined): Promise<SQL | undefined> => {
+      const county = String(req.query['county'] ?? '') || typed;
+      if (!county) return undefined;
       const [row] = await db.select({ id: counties.id }).from(counties).where(eq(counties.slug, county));
       if (!row) throw new HttpError(404, 'County not found');
-      filters.push(servesCounty(row.id));
-    }
+      return servesCounty(row.id);
+    };
+    let inCounty = await countyFilter(parsed.county);
     if (categorySlug) {
       const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, categorySlug));
       if (!cat) throw new HttpError(404, 'Category not found');
@@ -345,13 +347,14 @@ api.get(
 
     let terms = parsed.terms;
     let loose = parsed.loose;
-    const needs = parsed.needs ?? [];
-    const phrase = normalizeSearch(q).trim();
+    let needs = parsed.needs ?? [];
+    const phone = phoneSearch(q);
+    let phrase = normalizeSearch(q).trim();
     const fetch = async (textFilter: SQL | undefined) => {
       const rows = await db
         .select()
         .from(resources)
-        .where(and(...filters, textFilter))
+        .where(and(...filters, inCounty, textFilter))
         .orderBy(TWO_ONE_ONE_LAST, asc(resources.name))
         .limit(300);
       const [tagMap, catMap] = await Promise.all([tagsFor(rows.map((r) => r.id)), categoriesFor(rows.map((r) => r.id))]);
@@ -369,6 +372,8 @@ api.get(
           // are taken out of the terms to filter by county, so without this a name that includes
           // the place loses to listings that merely mention food banks.
           wholeName: phrase.length > 2 && ` ${normalizeSearch(r.name)} `.includes(` ${phrase} `),
+          // A tag that is the whole search ("child care assistance"), for searches of two or more words.
+          wholeTag: phrase.includes(' ') && (tagMap.get(r.id) ?? []).some((t) => normalizeSearch(t) === phrase),
           crisisLine: slugs.includes('crisis-help-lines'),
           inNeed: slugs.some((slug) => needs.includes(slug)),
           signals: needs.length ? signalScore(`${r.name} ${r.services ?? ''}`, needs) : 0,
@@ -381,19 +386,37 @@ api.get(
     type Found = Awaited<ReturnType<typeof fetch>>[number] & { match: SearchMatch };
     const allWords = async () =>
       (await fetch(await termsFilter(terms))).filter((f) => f.hits === terms.length).map((f) => ({ ...f, match: 'words' as const }));
-    let found: Found[] = terms.length || !needs.length ? await allWords() : [];
-    // 1b. Nothing as typed: try the words with run-ons split ("shut offnotice" → "shut off notice").
-    if (!found.length && parsed.split?.terms.length) {
+    const asTyped = async (): Promise<Found[]> => {
+      const all = terms.length || !needs.length ? await allWords() : [];
+      if (all.length || !parsed.split?.terms.length) return all;
+      // 1b. Nothing as typed: try the words with run-ons split ("shut offnotice" → "shut off notice").
       terms = parsed.split.terms;
       loose = parsed.split.loose;
-      found = await allWords();
+      return allWords();
+    };
+    let found: Found[];
+    if (phone) {
+      // A phone number finds the listing it belongs to.
+      const text = (r: Resource) => [r.phone, r.services, r.notes].filter(Boolean).join(' | ');
+      found = (await fetch(phoneFilter(phone))).filter((f) => hasPhone(text(f.r), phone)).map((f) => ({ ...f, match: 'words' as const }));
+    } else {
+      found = await asTyped();
+      // 1b2. Still nothing: try it with likely misspellings corrected ("homless shelter rosevile").
+      if (!found.length && parsed.fixed) {
+        parsed = parsed.fixed;
+        phrase = parsed.text ?? phrase;
+        ({ terms, loose } = parsed);
+        needs = parsed.needs ?? [];
+        inCounty = await countyFilter(parsed.county);
+        found = await asTyped();
+      }
     }
     // 1c. A long search ("need help asap paying my pg&e and smud bills") doesn't need every word:
     //     when few listings have them all, add listings with at least half of them. They rank
     //     below full matches because they match fewer words.
     //     Not for a described situation ("get paid to take care of my mom"): its wording already
     //     names the category, which step 2 adds, and half-matches there are mostly noise.
-    if (terms.length >= 3 && found.length < FEW_WORD_MATCHES && !parsed.situation) {
+    if (!phone && terms.length >= 3 && found.length < FEW_WORD_MATCHES && !parsed.situation) {
       const seen = new Set(found.map((f) => f.r.id));
       const required = Math.max(2, Math.ceil(terms.length / 2));
       const most = (await fetch(await anyTermFilter(terms))).filter((f) => !seen.has(f.r.id) && f.hits >= required);
@@ -408,7 +431,7 @@ api.get(
       found = [...found, ...(await fetch(inAnyCategory(needs))).filter((f) => !seen.has(f.r.id)).map((f) => ({ ...f, match: kind }))];
     }
     // 3. Still nothing: show the listings that match the most words instead of nothing.
-    if (!found.length && terms.length > 1) {
+    if (!phone && !found.length && terms.length > 1) {
       const partial = (await fetch(await anyTermFilter(terms))).filter((f) => f.hits > 0);
       const best = Math.max(0, ...partial.map((f) => f.hits));
       found = partial.filter((f) => f.hits === best).map((f) => ({ ...f, match: 'partial' as const }));
@@ -417,10 +440,13 @@ api.get(
     // Start"), then words matched, then signs it's the core service for the need ("nowhere to
     // sleep" → emergency shelters), then being in that category. Crisis wording lifts crisis
     // lines. A town typed in the search ("food pantry loomis") lifts listings in that town above
-    // the rest of the county. 211 stays last.
+    // the rest of the county. A listing with every word of a two-word-or-longer search goes ahead of
+    // listings added only because they share its category ("winter shelter folsom" → the Folsom
+    // winter shelter before every other shelter). 211 stays last.
     const is211 = (name: string) => /^211/.test(name);
     const score = (f: (typeof found)[number]) =>
-      (f.wholeName ? 50 : 0) + f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0);
+      (f.wholeName ? 50 : 0) + (f.wholeTag ? 6 : 0) + f.nameHits * 10 + f.hits * 3 + f.signals * 2 + (f.inNeed ? 1 : 0) + (parsed.crisis && f.crisisLine ? 4 : 0) + (f.inTown ? 8 : 0) +
+      (!parsed.situation && terms.length > 1 && f.hits === terms.length ? 12 : 0);
     found.sort(
       (a, b) =>
         Number(is211(a.r.name)) - Number(is211(b.r.name)) || score(b) - score(a) || a.r.name.localeCompare(b.r.name),

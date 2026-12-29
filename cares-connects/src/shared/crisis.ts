@@ -15,6 +15,15 @@ export const SELF_HARM_PATTERNS = [
   /\bself[- ]?harm/,
   /\bcut(ting)? myself\b/,
   /\boverdos/,
+  /\bunalive\b/,
+  // Common misspellings of "suicide" and "suicidal".
+  /\bsu(cid|sid|isid|icd|cicid|acid)/,
+  // Spanish (accents already removed).
+  /\b(quiero|quisiera|deseo) (morir|morirme|matarme|suicidarme)\b/,
+  /\bme (quiero|voy a) (matar|morir|suicidar)\b/,
+  /\bquitarme la vida\b/,
+  /\bno quiero (vivir|seguir viviendo)\b(?! (en|con|aqui|alli))/,
+  /\b(hacerme|me hago) dano\b/,
 ];
 
 /** Someone may be in danger from another person. */
@@ -26,13 +35,20 @@ export const VIOLENCE_PATTERNS = [
   /\brap(e|ed)\b/,
   /\babus(e|es|ing|ed) me\b/,
   /\bthreaten\w* (to )?(kill|hurt)\b/,
+  // Spanish (accents already removed).
+  /\bme (pega|pego|golpea|golpeo|maltrata|violo|violaron|amenaza)\b/,
+  /\b(me quiere|me va a) (matar|pegar|golpear)\b/,
+  /\btengo miedo (de|a) mi (esposo|marido|pareja|novio|ex)\b/,
 ];
 
 export type CrisisKind = 'self-harm' | 'violence';
 
 /** Which kind of crisis the words suggest, if any. Self-harm wins when both match. */
 export function crisisKind(text: string): CrisisKind | null {
-  const t = text.toLowerCase().replace(/[’']/g, '');
+  const t = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f’']/g, '')
+    .toLowerCase();
   if (SELF_HARM_PATTERNS.some((p) => p.test(t))) return 'self-harm';
   if (VIOLENCE_PATTERNS.some((p) => p.test(t))) return 'violence';
   return null;

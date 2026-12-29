@@ -1,4 +1,4 @@
-import { parseSearch } from '../shared/search-query';
+import { parseSearch, phoneParts } from '../shared/search-query';
 import { and, asc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from './db/client';
 import { categories, counties, resourceCategories, resourceCounties, resources, resourceTags, tags } from './db/schema';
@@ -107,6 +107,8 @@ export async function anyTermFilter(terms: string[]): Promise<SQL | undefined> {
 export const TERM_SPELLINGS: Record<string, string[]> = {
   pge: ['pge', 'pg&e', 'pg & e', 'pg and e'],
   shutoff: ['shutoff', 'shut-off', 'shut off'],
+  childcare: ['childcare', 'child care', 'child-care'],
+  daycare: ['daycare', 'day care', 'day-care'],
 };
 
 function termFilter(term: string, indexed: boolean): SQL | undefined {
@@ -118,6 +120,21 @@ function termFilter(term: string, indexed: boolean): SQL | undefined {
         : scanFilter(t),
     ),
   );
+}
+
+/** Listings whose phone field or text holds a phone number, however it's punctuated. */
+export function phoneFilter(digits: string): SQL | undefined {
+  const pattern = `%${phoneParts(digits).join('%')}%`;
+  return or(
+    sql`${resources.phone} like ${pattern}`,
+    sql`${resources.services} like ${pattern}`,
+    sql`${resources.notes} like ${pattern}`,
+  );
+}
+
+/** Whether a text really holds the number: only punctuation and spaces between its parts. */
+export function hasPhone(text: string, digits: string): boolean {
+  return new RegExp(`(?<!\\d)${phoneParts(digits).join('[\\s().-]{0,3}')}(?!\\d)`).test(text);
 }
 
 /** Admin search: every word must match, places are ordinary words. */
