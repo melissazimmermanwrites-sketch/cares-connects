@@ -3,7 +3,8 @@
  *   - Add the Aging Adult category to 7 senior listings: #205, #388, #389, #390, #428, #43, #35.
  *   - #27 3Strands: phone to the site footer line, (916) 365-2606.
  *   - #38 Acres of Hope: address to "Auburn, CA" only (location privacy for a residential program
- *     for homeless women and children).
+ *     for homeless women and children). Any "Applegate" or "Lake Arthur" wording in its services or
+ *     public notes is changed to "the Auburn area" for the same reason.
  * Each id is checked against an expected name. Before and after values are printed.
  *   npm run data -- scripts/data/w4-edits-2026-12-28.mts            # dry run
  *   npm run data -- scripts/data/w4-edits-2026-12-28.mts --apply    # make the changes
@@ -55,7 +56,19 @@ for (const [k, f] of Object.entries(FIELDS)) {
   const note = `${P} ${f.why} (${before})`;
   console.log(`#${id} ${r.name}:`);
   for (const [key, v] of Object.entries(f.set)) console.log(`  ${key} BEFORE ${JSON.stringify((r as Record<string, unknown>)[key] ?? null)} AFTER ${JSON.stringify(v)}`);
-  if (apply) await db.update(resources).set({ ...f.set, internalNotes: r.internalNotes ? `${r.internalNotes}\n${note}` : note, updatedBy: BY, updatedAt: now }).where(eq(resources.id, id));
+  const textFix: Record<string, string> = {};
+  if (id === 38) {
+    for (const key of ['services', 'notes', 'mission'] as const) {
+      const v = r[key];
+      if (v && /Applegate|Lake Arthur/i.test(v)) {
+        const nv = v.replace(/on a rural campus in Applegate/gi, 'on a rural campus in the Auburn area').replace(/17855 Lake Arthur R(oa)?d\.?,?\s*/gi, '').replace(/\bin Applegate\b/gi, 'in the Auburn area').replace(/Applegate/gi, 'the Auburn area');
+        textFix[key] = nv;
+        console.log(`  ${key} BEFORE ${JSON.stringify(v)}`);
+        console.log(`  ${key} AFTER  ${JSON.stringify(nv)}`);
+      }
+    }
+  }
+  if (apply) await db.update(resources).set({ ...f.set, ...textFix, internalNotes: r.internalNotes ? `${r.internalNotes}\n${note}` : note, updatedBy: BY, updatedAt: now }).where(eq(resources.id, id));
 }
 console.log(`\n${skipped} skipped. ${apply ? 'Done.' : 'Dry run only. Re-run with --apply.'}`);
 client.close();
