@@ -61,7 +61,9 @@ for (const [k, f] of Object.entries(FIELDS)) {
     for (const key of ['services', 'notes', 'mission'] as const) {
       const v = r[key];
       if (v && /Applegate|Lake Arthur/i.test(v)) {
-        const nv = v.replace(/on a rural campus in Applegate/gi, 'on a rural campus in the Auburn area').replace(/17855 Lake Arthur R(oa)?d\.?,?\s*/gi, '').replace(/\bin Applegate\b/gi, 'in the Auburn area').replace(/Applegate/gi, 'the Auburn area');
+        const nv = key === 'notes'
+          ? v.replace(/^Campus: 17855 Lake Arthur Rd\., Applegate, CA 95703; mail: P\.O\. Box 238, Auburn, CA 95604\./, 'Mail: P.O. Box 238, Auburn, CA 95604.')
+          : v.replace(/on a rural campus in Applegate/gi, 'on a rural campus in the Auburn area').replace(/17855 Lake Arthur R(oa)?d\.?,?\s*/gi, '').replace(/\bin Applegate\b/gi, 'in the Auburn area').replace(/Applegate/gi, 'the Auburn area');
         textFix[key] = nv;
         console.log(`  ${key} BEFORE ${JSON.stringify(v)}`);
         console.log(`  ${key} AFTER  ${JSON.stringify(nv)}`);
