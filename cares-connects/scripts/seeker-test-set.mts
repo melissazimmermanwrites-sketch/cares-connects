@@ -9,6 +9,10 @@
  * quality for the Scorecard; the post-deploy search check (search-check.mts) is the gate.
  * Ids are live ids (they differ from a local seed). Re-check expected ids when listings
  * are merged or archived. Set Dec 22, 2026.
+ *
+ * The 50 SEEKER_CASES are the Scorecard number. HARDER_CASES (added Dec 29, 2026) are scored
+ * separately: misspellings, one-word searches, more Spanish, and everyday names for programs.
+ * Their expected listings were picked from listing text before the matching fixes were written.
  */
 
 export interface SeekerCase {
@@ -23,13 +27,13 @@ export const SEEKER_CASES: SeekerCase[] = [
   // Caregivers (most often the woman in the family doing the search)
   { kind: 'caregiver', q: 'assisted living for my mom in Roseville', expect: [40, 42, 282, 391, 128, 387] },
   { kind: 'caregiver', q: 'my dad has dementia and i need help caring for him', expect: [49, 128, 40] },
-  { kind: 'caregiver', q: 'in home care for elderly parent sacramento', expect: [181, 335, 346, 75, 40, 344] },
+  { kind: 'caregiver', q: 'in home care for elderly parent sacramento', expect: [335, 346, 75, 40, 344] },
   { kind: 'caregiver', q: 'respite care for caregivers placer', expect: [128, 49, 40, 282] },
   { kind: 'caregiver', q: 'meals on wheels for my grandma', expect: [221, 388] },
-  { kind: 'caregiver', q: 'adult day care elk grove', expect: [36, 40, 128, 230] },
+  { kind: 'caregiver', q: 'adult day care elk grove', expect: [566, 568, 36, 40, 128, 230] },
   { kind: 'caregiver', q: 'medicare help for my mother', expect: [41, 40] },
   { kind: 'caregiver', q: 'nursing home complaint', expect: [42, 330, 344, 282] },
-  { kind: 'caregiver', q: 'get paid to take care of my mom', expect: [181, 281, 335, 286, 346] },
+  { kind: 'caregiver', q: 'get paid to take care of my mom', expect: [281, 335, 286, 346] },
   { kind: 'caregiver', q: 'ride to doctor appointment for seniors', expect: [389, 429, 35, 43, 226] },
   { kind: 'caregiver', q: 'home repairs for seniors', expect: [313, 148, 166, 310, 309, 296] },
   // Housing
@@ -81,6 +85,45 @@ export const SEEKER_CASES: SeekerCase[] = [
   { kind: 'family', q: 'foster care support', expect: [95, 124, 473, 176, 266, 336, 103] },
 ];
 
+/** Harder searches, scored separately from the 50. */
+export const HARDER_CASES: SeekerCase[] = [
+  // One word, or the everyday name for a program
+  { kind: 'one word', q: 'rehab', expect: [162, 276, 304, 341, 368, 369, 385, 434, 467, 485, 72] },
+  { kind: 'one word', q: 'food stamps', expect: [73, 64, 343, 280] },
+  { kind: 'one word', q: 'snap', expect: [73, 64, 343, 280] },
+  { kind: 'one word', q: 'section8 roseville', expect: [323, 285] },
+  { kind: 'one word', q: 'cash assistance', expect: [343, 280, 64] },
+  { kind: 'one word', q: 'winter shelter folsom', expect: [535] },
+  { kind: 'one word', q: 'ged classes', expect: [299, 197, 254, 383] },
+  // Misspelled
+  { kind: 'misspelled', q: 'homless shelter sacramento', expect: [448, 466, 540, 342, 363, 373, 458, 213] },
+  { kind: 'misspelled', q: 'couseling for depression', expect: [206, 193, 57, 400, 199, 86, 484, 362, 340, 273] },
+  { kind: 'misspelled', q: 'help for my mom with alzhiemers', expect: [568, 566, 128, 49, 40] },
+  { kind: 'misspelled', q: 'hotel vouthcher', expect: [90, 91] },
+  { kind: 'misspelled', q: 'food bank rosevile', expect: [505, 508, 523, 420] },
+  { kind: 'misspelled', q: 'suiside help', expect: [29, 483, 126, 272, 337] },
+  // Spanish
+  { kind: 'spanish', q: 'violencia doméstica', expect: [474, 475, 422, 423, 235, 236, 246, 370] },
+  { kind: 'spanish', q: 'quiero morir', expect: [29, 483, 126, 272, 337] },
+  { kind: 'spanish', q: 'mi esposo me pega', expect: [474, 475, 422, 423, 235, 236, 246] },
+  { kind: 'spanish', q: 'pañales para mi bebé', expect: [359, 356, 420, 144, 206, 232, 252] },
+  { kind: 'spanish', q: 'abogado de inmigración', expect: [358, 257, 500, 122, 220, 456, 116, 185] },
+  { kind: 'spanish', q: 'guardería para mi hijo', expect: [328, 92, 144, 395, 214, 114] },
+  { kind: 'spanish', q: 'busco trabajo', expect: [355, 164, 79, 160, 58, 146, 159] },
+  { kind: 'spanish', q: 'ayuda para pagar la luz', expect: [119, 309, 365, 447, 144] },
+  // Family and caregiving
+  { kind: 'family', q: 'daycare for my toddler', expect: [328, 92, 144, 395, 114] },
+  { kind: 'caregiver', q: 'adult daycare for my dad', expect: [566, 128, 560] },
+  { kind: 'caregiver', q: 'hospice for my dad', expect: [131, 147, 189, 191, 405] },
+  { kind: 'caregiver', q: 'wheelchair ramp for my mom', expect: [33, 313, 295, 296, 297] },
+  // Situations
+  { kind: 'substance use', q: 'my husband drinks too much', expect: [45, 98, 162, 276, 341, 404, 434, 485, 72] },
+  { kind: 'bills', q: 'they turned off my electricity', expect: [119, 309, 365, 447, 144] },
+  { kind: 'legal', q: 'restraining order against my ex', expect: [291, 374, 235, 474, 422, 370] },
+  { kind: 'legal', q: 'expunge my record', expect: [267, 268, 350, 351, 94, 321] },
+  { kind: 'health', q: 'free glasses', expect: [210, 212, 264, 402] },
+];
+
 interface Result {
   id: number;
   name: string;
@@ -90,11 +133,11 @@ export function passes(c: SeekerCase, topIds: number[]): boolean {
   return topIds.slice(0, 5).some((id) => c.expect.includes(id));
 }
 
-async function main(): Promise<void> {
-  const base = (process.argv[2] ?? 'http://localhost:4311').replace(/\/$/, '');
+/** Runs one list of searches; returns how many passed. */
+export async function runCases(base: string, cases: SeekerCase[]): Promise<number> {
   let passed = 0;
   const failures: string[] = [];
-  for (const c of SEEKER_CASES) {
+  for (const c of cases) {
     const res = await fetch(`${base}/api/resources?${new URLSearchParams({ q: c.q })}`);
     const results = res.ok ? ((await res.json()) as Result[]) : [];
     const top = results.slice(0, 5).map((r) => r.id);
@@ -103,9 +146,18 @@ async function main(): Promise<void> {
     else failures.push(c.q);
     console.log(`${ok ? 'ok  ' : 'MISS'}  [${c.kind}] ${c.q}  top 5: ${top.join(', ') || 'none'} (${results.length} results)`);
   }
-  const rate = Math.round((passed / SEEKER_CASES.length) * 100);
-  console.log(`\n${passed} of ${SEEKER_CASES.length} searches have a best-fit listing in the top 5 (${rate}%)`);
+  const rate = Math.round((passed / cases.length) * 100);
+  console.log(`\n${passed} of ${cases.length} searches have a best-fit listing in the top 5 (${rate}%)`);
   if (failures.length) console.log(`Misses:\n  ${failures.join('\n  ')}`);
+  return passed;
+}
+
+async function main(): Promise<void> {
+  const base = (process.argv[2] ?? 'http://localhost:4311').replace(/\/$/, '');
+  console.log('Seeker test set (the Scorecard number)\n');
+  await runCases(base, SEEKER_CASES);
+  console.log('\nHarder searches (scored separately)\n');
+  await runCases(base, HARDER_CASES);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

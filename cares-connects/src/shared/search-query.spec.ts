@@ -1,4 +1,4 @@
-import { matchesAllTerms, needsFor, normalizeSearch, parseSearch, splitRunOns, stem } from './search-query';
+import { editDistance, fixSpelling, matchesAllTerms, needsFor, normalizeSearch, parseSearch, phoneParts, phoneSearch, splitRunOns, stem } from './search-query';
 
 describe('parseSearch', () => {
   it('turns a typed place into a county and drops filler words', () => {
@@ -158,5 +158,85 @@ describe('seeker test set fixes (PR1)', () => {
 
   it('keeps admin search literal', () => {
     expect(parseSearch('comida', { places: false }).terms).toEqual(['comida']);
+  });
+});
+
+describe('everyday names, accents and misspellings', () => {
+  it('keeps the letters of accented words', () => {
+    expect(normalizeSearch('Pañales y clínica')).toBe('panales y clinica');
+    expect(parseSearch('abogado de inmigración').terms).toEqual(['legal', 'immigration']);
+  });
+
+  it('reads everyday program names as the names listings use', () => {
+    expect(parseSearch('food stamps').terms).toEqual(['calfresh']);
+    expect(parseSearch('snap').terms).toEqual(['calfresh']);
+    expect(parseSearch('section8 roseville')).toMatchObject({ terms: ['section', '8'], county: 'placer' });
+    expect(parseSearch('cash assistance').terms).toEqual(['cash', 'aid']);
+    expect(needsFor('rehab').needs).toContain('substance-abuse-and-recovery');
+  });
+
+  it('treats child care and day care as one word, and daycare as child care unless it is for an adult', () => {
+    expect(parseSearch('child care help').terms).toEqual(['childcare']);
+    expect(parseSearch('daycare for my toddler').terms).toEqual(['childcare']);
+    expect(parseSearch('adult day care').terms).toEqual(['adult', 'daycare']);
+    expect(parseSearch('daycare for my dad').terms).toEqual(['daycare']);
+    expect(matchesAllTerms('free child care for parents', ['childcare'])).toBe(true);
+    expect(matchesAllTerms('foster child health care', ['childcare'])).toBe(false);
+  });
+
+  it('drops "my mom" when there is anything else to go on', () => {
+    expect(parseSearch('dementia care for my mom').terms).toEqual(['dementia', 'care']);
+    expect(parseSearch('job training for single moms').terms).toContain('mom');
+    expect(parseSearch('for my mom').terms).toEqual(['mom']);
+  });
+
+  it('offers a corrected search for likely misspellings', () => {
+    expect(fixSpelling('homless shelter rosevile')).toBe('homeless shelter roseville');
+    expect(parseSearch('homless shelter rosevile').fixed).toMatchObject({ terms: ['homeless', 'shelter'], county: 'placer', towns: ['roseville'] });
+    expect(fixSpelling('hotel vouthcher')).toBe('hotel voucher');
+    expect(fixSpelling('help for my mom with alzhiemers')).toBe('help for my mom with alzheimers');
+  });
+
+  it('leaves correct words and short or unusual names alone', () => {
+    for (const text of ['hearing aids', 'elica dental', 'chapa de', 'lighthouse', 'xyzzy', 'counselors', 'shelters']) {
+      expect(fixSpelling(text)).toBe(text);
+    }
+    expect(parseSearch('diapers in roseville').fixed).toBeUndefined();
+  });
+
+  it('counts a swap of neighbors as one change', () => {
+    expect(editDistance('shleter', 'shelter')).toBe(1);
+    expect(editDistance('rent', 'tent')).toBe(1);
+    expect(editDistance('food', 'food')).toBe(0);
+  });
+
+  it('knows when the whole search is a phone number', () => {
+    expect(phoneSearch('(916) 555-0100')).toBe('9165550100');
+    expect(phoneSearch('+1 916.555.0100')).toBe('9165550100');
+    expect(phoneSearch('555-0100')).toBe('5550100');
+    expect(phoneSearch('988')).toBeUndefined();
+    expect(phoneSearch('call 916-555-0100')).toBeUndefined();
+    expect(phoneParts('9165550100')).toEqual(['916', '555', '0100']);
+  });
+});
+
+describe('crisis wording in Spanish and misspelled', () => {
+  it('recognizes self-harm', () => {
+    for (const text of ['quiero morir', 'me quiero matar', 'no quiero vivir', 'suiside help', 'i feel sucidal', 'suicidio']) {
+      expect(needsFor(text).crisis, text).toBe('self-harm');
+    }
+  });
+
+  it('recognizes violence', () => {
+    for (const text of ['mi esposo me pega', 'me golpeó', 'tengo miedo de mi pareja']) {
+      expect(needsFor(text).crisis, text).toBe('violence');
+    }
+    expect(needsFor('violencia doméstica').needs).toContain('domestic-violence-ipv');
+  });
+
+  it('does not raise it for ordinary searches', () => {
+    for (const text of ['no quiero vivir en la calle', 'pago de renta', 'success story', 'acid reflux', 'busco trabajo']) {
+      expect(needsFor(text).crisis, text).toBeUndefined();
+    }
   });
 });
