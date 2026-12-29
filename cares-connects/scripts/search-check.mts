@@ -232,6 +232,22 @@ export function check(c: Case, results: Result[]): string[] {
 }
 
 /**
+ * Right after a deploy, some requests still reach the previous version for a short while. On the
+ * live site a failed check is tried again, up to four more times, 10 seconds apart, so only a
+ * problem that stays counts. The waiting is shared: once it's used up, checks run once.
+ */
+let retriesLeft = 4;
+async function settled<T>(base: string, run: () => Promise<T>, failed: (result: T) => boolean): Promise<T> {
+  let result = await run();
+  while (failed(result) && base === 'https://caresconnects.org' && retriesLeft > 0) {
+    retriesLeft--;
+    await new Promise((done) => setTimeout(done, 10_000));
+    result = await run();
+  }
+  return result;
+}
+
+/**
  * Checks that only make sense on the live domain: one host (www redirects), robots.txt that lets
  * crawlers read /admin's noindex, and llms.txt. Returns the number that failed.
  */
@@ -280,7 +296,7 @@ async function siteChecks(base: string): Promise<number> {
   ];
   let failed = 0;
   for (const [name, run] of checks) {
-    const problem = await run().catch((e: unknown) => String(e));
+    const problem = await settled(base, () => run().catch((e: unknown) => String(e)), (p) => p !== null);
     if (problem) failed++;
     console.log(`${problem ? 'FAIL' : 'ok  '}  site: ${name}${problem ? `  (${problem})` : ''}`);
   }
@@ -295,9 +311,15 @@ async function main(): Promise<void> {
   for (const c of CASES) {
     const params = new URLSearchParams({ q: c.q });
     if (c.county) params.set('county', c.county);
-    const res = await fetch(`${base}/api/resources?${params}`);
-    const results = (await res.json()) as Result[];
-    const problems = res.ok ? check(c, results) : [`HTTP ${res.status}`];
+    const { results, problems } = await settled(
+      base,
+      async () => {
+        const res = await fetch(`${base}/api/resources?${params}`);
+        const found = res.ok ? ((await res.json()) as Result[]) : [];
+        return { results: found, problems: res.ok ? check(c, found) : [`HTTP ${res.status}`] };
+      },
+      (r) => r.problems.length > 0,
+    );
     const label = `${c.q}${c.county ? ` [${c.county}]` : ''}`;
     if (problems.length) {
       failed++;
