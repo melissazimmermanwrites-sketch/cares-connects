@@ -69,7 +69,7 @@ const EDITS: Edit[] = [
       {
         field: 'services',
         from: starts('Nonprofit founded as Yolo Hospice'),
-        set: "YoloCares is a nonprofit hospice and palliative care provider, founded as Yolo Hospice, that serves Sacramento, Placer, Yolo, Colusa, Sutter, and Solano counties. Families, patients, and doctors can start a hospice referral 24/7 at (800) 491-7711; Medicare, Medi-Cal, and private insurance cover care. The Center for Loss & Hope offers grief counseling and support groups open to anyone in the community, including YoloCares for Kids for children and teens. YoloCares also runs Galileo Place, an adult day program in Davis, and Joshua's House, a hospice home in Sacramento for people without housing. For other questions, call the office at (530) 758-5566.",
+        set: "YoloCares is a nonprofit hospice and palliative care provider, founded as Yolo Hospice, that serves Sacramento, Placer, Yolo, Colusa, Sutter, and Solano counties. Families, patients, and doctors can start a hospice referral 24/7 at (800) 491-7711; Medicare, Medi-Cal, and private insurance cover care. The Center for Loss & Hope offers grief counseling and support groups open to anyone in the community, including YoloCares for Kids for children and teens. YoloCares also runs Galileo Place, an adult day program, and Joshua's House, a hospice home in Sacramento for people without housing. For other questions, call the office at (530) 758-5566.",
       },
     ],
   },
