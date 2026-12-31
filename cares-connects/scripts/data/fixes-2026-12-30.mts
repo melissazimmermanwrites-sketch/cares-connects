@@ -4,7 +4,7 @@
  *    civil center's phone. The court phone directory (Effective April 27, 2026) gives 916-875-3400 for
  *    family law (Ridgeway courthouse) and 916-874-1421 for Civil Self-Help Services at 500 G Street.
  *  - SEO11 striking-distance rewrites, so the text answers the search (what, who, how, hours, phone):
- *    #222 Meals on Wheels Sacramento County, #346 Sacramento County IHSS Public Authority,
+ *    #221 Meals on Wheels Sacramento County, #346 Sacramento County IHSS Public Authority,
  *    #501 YoloCares, #231 Money Management International. Facts are the listings' own, checked against
  *    each organization's site or profile Dec 30, 2026.
  *   npm run data -- scripts/data/fixes-2026-12-30.mts            # dry run
@@ -41,12 +41,12 @@ const EDITS: Edit[] = [
     ],
   },
   {
-    id: 222,
+    id: 221,
     name: /^Meals on Wheels Sacramento County/,
     changes: [
       {
         field: 'services',
-        from: starts('Home-delivered meals for Sacramento County seniors aged 60 or better'),
+        from: starts('Senior nutrition provider (formerly Meals on Wheels by ACC)'),
         set: "Meals on Wheels Sacramento County brings meals to homebound adults 60 and older anywhere in Sacramento County, and each delivery includes a wellness check. If you can get out, Community Cafes serve lunch with other older adults, and a restaurant program offers another way to get a meal. AniMEALS brings pet food along with your meals. To sign up yourself or a parent, call (916) 444-9533, Monday to Friday, 8 AM to 3:30 PM, or apply at mowsac.org; home delivery starts with a short intake assessment. There's no charge, and donations are welcome.",
       },
     ],
@@ -58,7 +58,7 @@ const EDITS: Edit[] = [
       {
         field: 'services',
         from: starts('Services include provider enrollment'),
-        set: "The Sacramento County IHSS Public Authority enrolls caregivers who work for In-Home Supportive Services (IHSS) recipients and runs a free registry of screened caregivers. If you want to be paid to care for someone on IHSS, you enroll here: register online, attend an orientation, complete the forms, and pass a Department of Justice background check. If you receive IHSS and need a caregiver, call (916) 874-2888 for a list of registry caregivers matched to your needs, schedule, and location. Caregivers who want to join the registry call the same number and choose option 2. The public counter at 9300 Tech Center Drive, Suite 100, Sacramento, is open 8:30 AM to 4 PM, with forms drop-off 8 AM to 5 PM, Monday to Friday. To apply for IHSS care itself, call Sacramento County IHSS at (916) 874-9471.",
+        set: "The Sacramento County IHSS Public Authority enrolls caregivers who work for In-Home Supportive Services (IHSS) recipients and runs a free registry of screened caregivers. If you want to be paid to care for someone on IHSS, you enroll here: register online, attend an orientation, complete the forms, and pass a Department of Justice background check. If you receive IHSS and need a caregiver, call (916) 874-2888 for a list of registry caregivers matched to your needs, schedule, and location, or email IHSS-PA-RECIPIENT-REGISTRY@saccounty.gov. Caregivers who want to join the registry call the same number and choose option 2. The Public Authority also offers classes for caregivers and recipients. The public counter at 9300 Tech Center Drive, Suite 100, Sacramento, is open 8:30 AM to 4 PM, with forms drop-off 8 AM to 5 PM, Monday to Friday. To apply for IHSS care itself, call Sacramento County IHSS at (916) 874-9471.",
       },
     ],
   },
@@ -80,7 +80,7 @@ const EDITS: Edit[] = [
       {
         field: 'services',
         from: starts('Free confidential credit counseling by phone and online 24/7'),
-        set: "Money Management International (MMI) is a nonprofit that gives free, confidential credit counseling to anyone, by phone at (866) 889-9347 or online, 24/7. In a session of about 45 minutes, a counselor goes over your budget and debts and helps you make a plan. Have your pay stubs, bank and creditor statements, and bills handy if you can. If it fits, MMI can set up a debt management plan that combines your payments, for a set-up fee and a monthly fee; you decide whether to join. MMI also offers housing, bankruptcy, and student loan counseling. It took over for the region's Consumer Credit Counseling Service (CCCS of the Sacramento Valley).",
+        set: "Money Management International (MMI), a nonprofit member of the National Foundation for Credit Counseling, gives free, confidential credit counseling to anyone, by phone at (866) 889-9347 or online, 24/7. In a session of about 45 minutes, a counselor goes over your budget and debts and helps you make a plan. Have your pay stubs, bank and creditor statements, and bills handy if you can. If it fits, MMI can set up a debt management plan that combines your payments, for a set-up fee and a monthly fee; you decide whether to join. MMI also offers housing, bankruptcy, and student loan counseling. It took over for the region's Consumer Credit Counseling Service (CCCS of the Sacramento Valley).",
       },
     ],
   },
